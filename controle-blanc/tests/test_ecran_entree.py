@@ -102,10 +102,14 @@ def test_les_onglets_sont_annonces_comme_des_onglets():
     """Un lecteur d'écran doit dire « onglet 1 sur 2, sélectionné », pas
     « bouton ». C'est trois attributs, et sans eux la moitié du sens est peinte
     au lieu d'être dite."""
-    assert 'role="tablist"' in PAGE
-    assert PAGE.count('role="tab"') == 2
-    assert PAGE.count('role="tabpanel"') == 2
-    assert 'aria-controls="volet-connexion"' in PAGE
+    # Borné à l'écran d'entrée : d'autres onglets vivent ailleurs dans la page
+    # (les archives en ont deux), et les compter tous ne dirait rien d'ici.
+    entree = PAGE[PAGE.index('id="ecran-connexion"'):]
+    entree = entree[: entree.index("</section>")]
+    assert 'role="tablist"' in entree
+    assert entree.count('role="tab"') == 2
+    assert entree.count('role="tabpanel"') == 2
+    assert 'aria-controls="volet-connexion"' in entree
 
 
 def test_ni_le_jeton_ni_le_mot_de_passe_ne_sont_gardes_par_le_script():
@@ -176,7 +180,16 @@ def test_pas_de_petites_lignes_rassurantes():
     reviennent toutes seules dès qu'on écrit une page d'accueil. Le produit dit
     ce qu'il fait ; ce qu'il ne fait pas se lit dans les conditions, pas sous
     chaque bouton."""
-    ecrans = PAGE.split('id="ecran-accueil"')[1].split("<!-- MA PAGE")[0].lower()
+    ecrans = PAGE.split('id="ecran-accueil"')[1].split("<!-- MA PAGE")[0]
+    # Sauf le bloc que l'élève montre à ses parents. Ce n'est pas une petite
+    # ligne sous un bouton : c'est la liste des faits sur lesquels ils donnent
+    # leur accord, et « est-ce que ça va me coûter quelque chose » est la
+    # première question d'un parent. La taire là serait de la dissimulation, pas
+    # de la sobriété.
+    if 'id="bloc-accord"' in ecrans:
+        debut = ecrans.index('id="bloc-accord"')
+        ecrans = ecrans[:debut] + ecrans[ecrans.index("</div>", debut):]
+    ecrans = ecrans.lower()
     for tic in ("gratuit", "publicité", "revente", "rien n’est transmis",
                 "rien de transmis", "reste dans ton téléphone",
                 "restent dans ton téléphone", "ne sort pas de ton téléphone",
@@ -202,16 +215,31 @@ def test_sortir_ne_jette_pas_le_travail():
     assert "removeItem" not in bloc and "clear()" not in bloc
 
 
-def test_la_page_ne_promet_pas_une_synchronisation_qui_n_existe_pas():
-    """Avec un compte, l'élève s'attend à retrouver ses fiches sur un autre
-    appareil. Ce n'est pas ce que fait le produit : elles vivent dans le
-    navigateur. Tant que ce n'est pas vrai, la page ne doit pas le dire."""
-    accueil = PAGE.split('id="ecran-accueil"')[1].split('id="ecran-connexion"')[0]
-    entree = PAGE.split('id="ecran-connexion"')[1].split("</section>")[0]
-    for promesse in ("n’importe quel appareil", "tous tes appareils", "synchronis",
-                     "partout", "d’un appareil à l’autre"):
-        for endroit, nom in ((accueil, "l'accueil"), (entree, "l'entrée")):
-            assert promesse not in endroit.lower(), f"« {promesse} » promis sur {nom}"
+def test_la_promesse_du_compte_est_tenue_par_le_code():
+    """Avec un compte, l'élève s'attend à retrouver ses affaires sur un autre
+    appareil. Ce test gardait autrefois l'inverse — interdire à la page de le
+    promettre tant que c'était faux. C'est vrai depuis que le classeur monte sur
+    le serveur, donc la garde s'inverse : c'est le mécanisme qui doit rester.
+
+    Sans lui, la page continuerait de laisser croire, et un élève qui change de
+    téléphone perdrait tout sans qu'aucun message ne l'en avertisse."""
+    script = (RACINE / "web" / "app.js").read_text(encoding="utf-8")
+    assert "function synchroniser()" in script, "plus rien ne descend le classeur"
+    assert "'/api/classeur'" in script, "plus rien ne le lit"
+    assert "'/api/classeur/'" in script, "plus rien ne le pousse"
+    # Et la descente doit se faire aux DEUX endroits où un compte arrive.
+    # Au démarrage : le cookie était déjà là.
+    demarrage = script[script.index("const moi = await qui();"):]
+    demarrage = demarrage[: demarrage.index("menageSessions();")]
+    assert "await synchroniser()" in demarrage
+
+    # Et après avoir tapé son mot de passe : c'est le cas de l'appareil neuf,
+    # celui pour lequel toute cette mécanique existe. La page est alors déjà
+    # chargée, donc la synchronisation du démarrage a été sautée — sans cette
+    # seconde, entrer sur l'ordinateur de la famille donne une page vide.
+    porte = script[script.index("async function ouvrirLaPorte("):]
+    porte = porte[: porte.index("\n}\n")]
+    assert "await synchroniser()" in porte, "se connecter ne descend pas le classeur"
 
 
 def test_apres_la_connexion_on_arrive_sur_sa_page():

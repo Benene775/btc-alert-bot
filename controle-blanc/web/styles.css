@@ -14,25 +14,44 @@
 /* --- Jetons ------------------------------------------------------------- */
 
 :root {
+  /* Ce que le navigateur doit savoir AVANT de regarder nos couleurs.
+     « color-scheme » ne change rien à la page — c'est ce qu'il peint AUTOUR :
+     la zone sûre d'un téléphone, le fond hors de la page, les cases à cocher,
+     les barres de défilement, et sur iOS la barre d'état d'une application
+     posée sur l'écran d'accueil. Sans elle, le système tenait la page pour
+     claire malgré un fond noir, et gardait un bandeau crème en haut de l'écran
+     — le défaut qui donnait l'impression « d'être revenu sur une page web ». */
+  color-scheme: light;
+
   /* Le papier de la fiche, partout. L'application entière se lit le soir sous
      une lampe, pas sous les néons d'une salle de classe. */
-  --papier: #fbf7f2;
-  --carte: #fffdfa;
-  --encre: #241e17;
-  --encre-douce: #7a6a5a;
-  --trait: #ebe1d4;
-  --trait-fort: #d8c9b6;
+  --papier: #ffffff;
+  --carte: #ffffff;
+  --encre: #14120f;
+  --encre-douce: #66615a;
+  --trait: #dedad3;
+  --trait-fort: #c3bcb1;
+  /* La carcasse. Un ton en dessous du papier : une barre latérale se distingue
+     du contenu sans le concurrencer, et sa largeur est une constante de mise en
+     page — le corps se décale d'autant. */
+  --carcasse-fond: #f7f5f2;
+  --carcasse-ici: #eceae5;
+  --carcasse-large: 236px;
 
   /* Le stylo de l'élève. */
-  --accent: #9a6410;
-  --accent-doux: #f7edda;
+  --accent: #1f3a8f;
+  --accent-doux: #e9edf8;
   /* Ce qui s'écrit SUR l'accent : blanc ici, encre sombre en mode sombre, où
      l'ambre est trop clair pour porter du blanc (2,2:1 — illisible). */
   --sur-accent: #ffffff;
-  --surligneur: rgba(255, 196, 60, .5);
+  /* Même raison, pour les deux autres rôles : en mode sombre le rouge et
+     l'ambre s'éclaircissent et ne portent plus de blanc. */
+  --sur-rouge: #ffffff;
+  --sur-partiel: #ffffff;
+  --surligneur: rgba(255, 214, 102, .55);
   /* La lueur qui suit le curseur. Assez pour se sentir, pas assez pour
      passer devant le texte qu'elle traverse. */
-  --lueur: rgba(255, 196, 60, .22);
+  --lueur: rgba(31, 58, 143, .07);
   /* Le stylo de l'élève reste bleu même sur du papier chaud : c'est ce qui le
      sépare du rouge du prof. Sans lui, sa copie et l'annotation se confondent. */
   --stylo-eleve: #28518f;
@@ -45,34 +64,74 @@
   --marge: rgba(163, 58, 44, .3);
 
   /* Le stylo du prof. Sémantique, jamais décoratif. */
-  --rouge: #a33a2c;
-  --rouge-doux: #f8e7e2;
-  --acquis: #1c6f4e;
-  --acquis-doux: #e4f0e7;
+  --rouge: #8c2332;
+  --rouge-doux: #f7e9eb;
+  --acquis: #18653c;
+  --acquis-doux: #e6f0e9;
   --partiel: #8a5a12;
-  --partiel-doux: #f9edd8;
+  --partiel-doux: #f6eeda;
 
-  /* Les six teintes des cartes, disponibles partout : c'est ce qui fait
-     reconnaître une page de l'application au premier coup d'oeil. */
-  --t0: #fbeed2;  /* miel */
-  --t1: #fbe3d2;  /* abricot */
-  --t2: #fadee0;  /* rose */
-  --t3: #e3ecde;  /* sauge */
-  --t4: #dde8f1;  /* ciel */
-  --t5: #e7e1f0;  /* lilas */
+  /* LES MATIÈRES : UNE ENCRE, PAS UN BONBON.
+     ========================================
+     Abricot, rose, sauge, ciel, lilas. Cinq pastels saturés, posés en APLAT
+     sous des blocs de 170 px — la dernière pièce de la signature que le
+     commanditaire avait nommée : « on voit que c'est fait par IA ».
+
+     Le défaut n'était pas la couleur, c'était son emploi. Un aplat pastel de la
+     taille d'une carte crie plus fort que le texte qu'il porte, et cinq d'entre
+     eux côte à côte font un sachet de dragées. Or ce qu'on demande à la couleur
+     d'une matière, c'est de dire « celle-ci, pas une autre » — le travail d'une
+     ÉTIQUETTE, pas d'un fond.
+
+     Le fond devient donc un lavis presque blanc, le même pour toutes à
+     l'oeil ; et la matière est portée par l'encre de son code — « H-G »,
+     « MATH » — écrite dans sa couleur à elle. Chacune reste reconnaissable, et
+     plus aucune ne hurle.
+
+     Les cinq encres sont ternes exprès. Bleu vif, bordeaux et vert ont chacun
+     un RÔLE dans ce produit — on peut agir, ça presse, c'est acquis — et une
+     matière qui emprunterait l'un des trois se lirait comme une consigne. */
+  --m0: #59524a;  /* grès */
+  --m1: #3f4a5a;  /* ardoise */
+  --m2: #5e4257;  /* prune */
+  --m3: #46533f;  /* mousse */
+  --m4: #6b4a2a;  /* terre */
+  --m5: #2f5257;  /* bleu-vert */
+
+  /* Leurs fonds : le lavis de chaque encre dans le papier. */
+  --t0: #f4f2ee;
+  --t1: #eff0f2;
+  --t2: #f2eef1;
+  --t3: #eff1ee;
+  --t4: #f3efea;
+  --t5: #edf1f1;
 
   /* Une carte se pose sur le papier, elle ne s'y découpe pas au trait. */
-  --ombre-carte: 0 1px 2px color-mix(in srgb, var(--encre) 8%, transparent),
-                 0 14px 34px -18px color-mix(in srgb, var(--encre) 32%, transparent);
-  --voile: rgba(36, 30, 23, .82);
+  /* Plus une ombre portée : un filet d'un pixel. Dix-neuf blocs de la feuille
+     l'emploient comme « box-shadow » ; en changeant cette seule ligne, les
+     cartes flottantes deviennent des blocs bordés, sans toucher au reste. Une
+     ombre reste possible là où quelque chose doit vraiment se détacher du
+     papier — une feuille qui monte du bas, une boîte de dialogue. */
+  --ombre-carte: 0 0 0 1px var(--trait);
+  --voile: rgba(20, 18, 15, .82);
+  /* Le bandeau d'installation est un aplat pleine largeur : il ne peut
+     pas prendre l'accent tel quel, qui s'éclaircit en mode sombre et
+     ferait un projecteur au-dessus d'une page noire. */
+  --bandeau-fond: #1f3a8f;
+  --bandeau-encre: #ffffff;
+  --bandeau-bouton: #ffffff;
+  --bandeau-bouton-encre: #1f3a8f;
 
-  --titre: "Fraunces", Georgia, "Times New Roman", serif;
-  --texte: "Schibsted Grotesk", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
-  --mono: "IBM Plex Mono", ui-monospace, "SF Mono", Menlo, monospace;
+  --titre: "Newsreader", Georgia, "Times New Roman", serif;
+  --texte: "Public Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  /* Le rôle utilitaire : rubriques, états, légendes, chiffres alignés.
+     Même famille que le texte, mais employée en petites capitales
+     espacées — c'est ce qui sépare ce qu'on lit de ce qui se repère. */
+  --utilitaire: "Public Sans", -apple-system, "Segoe UI", Roboto, sans-serif;
   --manuscrit: "Caveat", "Segoe Script", cursive;
 
-  --rayon: 16px;
-  --rayon-carte: 22px;
+  --rayon: 4px;
+  --rayon-carte: 6px;
   --gouttiere: 20px;
   --colonne: 620px;
   --large: 1120px;
@@ -92,68 +151,161 @@
    ou « système », qui ne marque rien et ne laisse que prefers-color-scheme. */
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme="light"]) {
-    --papier: #17130e;
-    --carte: #211b14;
-    --encre: #f4ede3;
-    --encre-douce: #a89887;
-    --trait: #33291e;
-    --trait-fort: #473a2a;
-    --accent: #d9a94a;
-    --accent-doux: #2a2013;
-    --sur-accent: #17130e;
-    --surligneur: rgba(224, 173, 66, .3);
-    --lueur: rgba(224, 173, 66, .13);
+    color-scheme: dark;
+    --papier: #12141a;
+    --carte: #181b22;
+    --encre: #eceef2;
+    --encre-douce: #a0a6b0;
+    --trait: #2c313a;
+    --trait-fort: #434a56;
+    --carcasse-fond: #0e1015;
+    --carcasse-ici: #1e2330;
+    --accent: #9db2ea;
+    --accent-doux: #1c2438;
+    --sur-accent: #12141a;
+    --sur-rouge: #12141a;
+    --sur-partiel: #12141a;
+    --surligneur: rgba(226, 184, 74, .28);
+    --lueur: rgba(157, 178, 234, .10);
     --stylo-eleve: #9dbcf2;
     --stylo-eleve-doux: #1b2436;
     --seyes: rgba(157, 188, 242, .05);
     --seyes-fort: rgba(157, 188, 242, .09);
     --marge: rgba(224, 138, 118, .28);
-    --rouge: #e08a76;
-    --rouge-doux: #2e1a19;
-    --acquis: #55bd90;
-    --acquis-doux: #13291f;
+    --rouge: #e08a8f;
+    --rouge-doux: #2d1a1d;
+    --acquis: #6ac295;
+    --acquis-doux: #13261d;
     --partiel: #d7a548;
-    --partiel-doux: #2a2013;
-    --t0: #2c2313;
-    --t1: #2e2118;
-    --t2: #2e1c1e;
-    --t3: #1b2619;
-    --t4: #16222c;
-    --t5: #231d2e;
-    --voile: rgba(10, 8, 5, .86);
+    --partiel-doux: #2a2214;
+    --m0: #b9b2a8;
+    --m1: #a8b4c6;
+    --m2: #c4a8bb;
+    --m3: #a9bda4;
+    --m4: #cba98a;
+    --m5: #94bcc0;
+    --t0: #1a1c21;
+    --t1: #1a1d23;
+    --t2: #201b20;
+    --t3: #1a201c;
+    --t4: #191d24;
+    --t5: #1e1c24;
+    --voile: rgba(6, 8, 12, .86);
   }
+  --bandeau-fond: #1a2340;
+  --bandeau-encre: #dde3f4;
+  --bandeau-bouton: #9db2ea;
+  --bandeau-bouton-encre: #12141a;
 }
 
 :root[data-theme="dark"] {
-  --papier: #17130e;
-  --carte: #211b14;
-  --encre: #f4ede3;
-  --encre-douce: #a89887;
-  --trait: #33291e;
-  --trait-fort: #473a2a;
-  --accent: #d9a94a;
-  --accent-doux: #2a2013;
-  --sur-accent: #17130e;
-  --surligneur: rgba(224, 173, 66, .3);
-  --lueur: rgba(224, 173, 66, .13);
+  color-scheme: dark;
+  --papier: #12141a;
+  --carte: #181b22;
+  --encre: #eceef2;
+  --encre-douce: #a0a6b0;
+  --trait: #2c313a;
+  --trait-fort: #434a56;
+  --carcasse-fond: #0e1015;
+  --carcasse-ici: #1e2330;
+  --accent: #9db2ea;
+  --accent-doux: #1c2438;
+  --sur-accent: #12141a;
+  --sur-rouge: #12141a;
+  --sur-partiel: #12141a;
+  --surligneur: rgba(226, 184, 74, .28);
+  --lueur: rgba(157, 178, 234, .10);
   --stylo-eleve: #9dbcf2;
   --stylo-eleve-doux: #1b2436;
   --seyes: rgba(157, 188, 242, .05);
   --seyes-fort: rgba(157, 188, 242, .09);
   --marge: rgba(224, 138, 118, .28);
-  --rouge: #e08a76;
-  --rouge-doux: #2e1a19;
-  --acquis: #55bd90;
-  --acquis-doux: #13291f;
+  --rouge: #e08a8f;
+  --rouge-doux: #2d1a1d;
+  --acquis: #6ac295;
+  --acquis-doux: #13261d;
   --partiel: #d7a548;
-  --partiel-doux: #2a2013;
-  --t0: #2c2313;
-  --t1: #2e2118;
-  --t2: #2e1c1e;
-  --t3: #1b2619;
-  --t4: #16222c;
-  --t5: #231d2e;
-  --voile: rgba(10, 8, 5, .86);
+  --partiel-doux: #2a2214;
+  --m0: #b9b2a8;
+  --m1: #a8b4c6;
+  --m2: #c4a8bb;
+  --m3: #a9bda4;
+  --m4: #cba98a;
+  --m5: #94bcc0;
+  --t0: #1a1c21;
+  --t1: #1a1d23;
+  --t2: #201b20;
+  --t3: #1a201c;
+  --t4: #191d24;
+  --t5: #1e1c24;
+  --voile: rgba(6, 8, 12, .86);
+  --bandeau-fond: #1a2340;
+  --bandeau-encre: #dde3f4;
+  --bandeau-bouton: #9db2ea;
+  --bandeau-bouton-encre: #12141a;
+}
+
+/* --- L'AUTRE JEU DE COULEURS : LE PASTEL --------------------------------
+ *
+ * Les cinq pastels — abricot, rose, sauge, ciel, lilas — ont fait toute
+ * l'identité du produit avant qu'on la refasse, et ils ne sont pas partis : ils
+ * sont devenus un CHOIX. Le lavis sobre est le défaut, parce qu'un aplat
+ * pastel de la taille d'une carte crie plus fort que le texte qu'il porte ;
+ * mais une fiche pastel se retrouve d'un coup d'oeil dans un classeur, et
+ * quatorze ans, c'est un âge où on aime que ses affaires aient une couleur.
+ *
+ * Un seul attribut sur la racine commande les deux jeux. Rien d'autre à
+ * toucher : partout ailleurs, la feuille parle en « --t0 » et « --m0 ».
+ *
+ * L'ordre compte. « :root[data-teintes="pastel"] » pèse autant que
+ * « :root[data-theme="dark"] » et vient après : sans le sélecteur combiné plus
+ * bas, un élève en mode nuit aurait des aplats clairs sur une page noire.
+ */
+:root[data-teintes="pastel"] {
+  --m0: #6d5a2a;
+  --m1: #7a4a24;
+  --m2: #7d3f55;
+  --m3: #3e5a46;
+  --m4: #3d5578;
+  --m5: #57457a;
+  --t0: #f4efdd;  /* miel */
+  --t1: #f7e9de;  /* abricot */
+  --t2: #f7e6e8;  /* rose */
+  --t3: #e6efe7;  /* sauge */
+  --t4: #e4ebf5;  /* ciel */
+  --t5: #eae6f1;  /* lilas */
+}
+
+@media (prefers-color-scheme: dark) {
+  :root[data-teintes="pastel"]:not([data-theme="light"]) {
+    --m0: #d8c89a;
+    --m1: #e0b995;
+    --m2: #e3a8b6;
+    --m3: #9fc7ac;
+    --m4: #9db8e2;
+    --m5: #bfb0dd;
+    --t0: #26231a;
+    --t1: #28211b;
+    --t2: #281c20;
+    --t3: #18251f;
+    --t4: #162231;
+    --t5: #221e2e;
+  }
+}
+
+:root[data-theme="dark"][data-teintes="pastel"] {
+  --m0: #d8c89a;
+  --m1: #e0b995;
+  --m2: #e3a8b6;
+  --m3: #9fc7ac;
+  --m4: #9db8e2;
+  --m5: #bfb0dd;
+  --t0: #26231a;
+  --t1: #28211b;
+  --t2: #281c20;
+  --t3: #18251f;
+  --t4: #162231;
+  --t5: #221e2e;
 }
 
 * { box-sizing: border-box; }
@@ -197,6 +349,39 @@ body {
    bord gauche pendant que le texte est au milieu. */
 #bandeau > * { position: relative; }
 
+/* La marque et, à côté, ce sur quoi on travaille. Le mot de marque est une
+   porte — il ramène à sa page — et la matière est une étiquette : elle dit où
+   l'on est, elle ne se clique pas. Les confondre donnait un bouton qui affiche
+   « Histoire-Géographie » et mène à « Ma page ». */
+.marque-bandeau {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+}
+
+.bandeau-contexte {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-family: var(--utilitaire);
+  font-size: .78rem;
+  color: var(--encre-douce);
+}
+
+/* Le filet qui la sépare de la marque : sans lui, « Repère Histoire-Géo » se
+   lit comme un seul titre, et la porte disparaît dans l'étiquette. */
+.bandeau-contexte::before {
+  content: "";
+  display: inline-block;
+  width: 1px;
+  height: .9em;
+  margin-right: 10px;
+  vertical-align: -.1em;
+  background: var(--trait-fort);
+}
+
 @media (min-width: 660px) {
   #bandeau {
     padding-inline: max(var(--gouttiere), calc((100vw - var(--colonne)) / 2));
@@ -229,7 +414,7 @@ body {
 }
 
 .compte-a-rebours {
-  font-family: var(--mono);
+  font-family: var(--utilitaire);
   font-size: .72rem;
   letter-spacing: .04em;
   color: var(--accent);
@@ -246,7 +431,28 @@ body {
    ordinateur autrement qu'en bande de 620 px au milieu du vide. */
 #scene {
   padding: var(--e4) var(--gouttiere) calc(var(--e6) + env(safe-area-inset-bottom));
+  /* Le balayage de retour déplace la scène entière. La transition ramène en
+     douceur quand le geste n'est pas allé assez loin ; pendant le geste, elle
+     est coupée, sinon la page traîne derrière le doigt. */
+  transition: transform .22s cubic-bezier(.2, .7, .3, 1), opacity .22s ease;
 }
+
+#scene[data-glisse] { transition: none; }
+
+/* La barre du retour garde sa place même quand le bouton est caché : sans ça,
+   toute la page saute de quarante pixels à chaque changement d'écran. */
+.barre-retour {
+  max-width: var(--colonne);
+  margin-inline: auto;
+  min-height: 40px;
+  display: flex;
+  align-items: center;
+}
+
+/* Sans bouton dedans, elle gardait 40 px de vide en tête de page — mesurés sur
+   la page perso, où la carcasse remplace le retour. */
+.barre-retour:has(.retour[hidden]) { min-height: 0; }
+
 
 .ecran {
   max-width: var(--colonne);
@@ -304,7 +510,7 @@ h3 {
 .progression,
 .bloc-titre,
 .partie {
-  font-family: var(--mono);
+  font-family: var(--utilitaire);
   font-size: .7rem;
   letter-spacing: .14em;
   text-transform: uppercase;
@@ -372,7 +578,7 @@ h3 {
 }
 
 .copie-numero {
-  font-family: var(--mono);
+  font-family: var(--utilitaire);
   font-size: .82rem;
   color: var(--rouge);
 }
@@ -546,6 +752,118 @@ select {
 
 /* --- Photos ------------------------------------------------------------- */
 
+/* La ligne de contexte, au-dessus de l'appareil photo.
+ *
+ * L'écran de contexte ouvrait le parcours et ne demandait plus rien ; on va
+ * droit aux photos. Cette ligne est ce qui empêche le raccourci de coûter
+ * quelque chose : elle dit sous quelle matière et pour quelle date le cours
+ * part, et elle se touche. Discrète — ce n'est pas l'action de l'écran — mais
+ * pas muette : un trait, un fond de papier, et « Changer » à l'accent, qui la
+ * donne pour ce qu'elle est. Un simple texte gris se serait lu comme une note
+ * et se serait fait ignorer, ce qui rangerait des cours de maths en histoire.
+ */
+.contexte-resume {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--e2);
+  width: 100%;
+  margin: 0 0 var(--e3);
+  padding: 11px 14px;
+  border: 1px solid var(--trait);
+  border-radius: var(--rayon);
+  background: var(--carte);
+  box-shadow: none;
+  cursor: pointer;
+  text-align: left;
+  font: inherit;
+  color: var(--encre);
+}
+
+.contexte-resume:hover { border-color: var(--trait-fort); }
+
+.contexte-valeurs { display: flex; flex-direction: column; gap: 1px; min-width: 0; }
+.contexte-matiere { font-weight: 700; font-size: .9rem; line-height: 1.3; }
+.contexte-detail { font-size: .78rem; color: var(--encre-douce); }
+
+.contexte-changer {
+  flex: 0 0 auto;
+  font-size: .78rem;
+  font-weight: 700;
+  color: var(--accent);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+/* Le rappel de la veille, au bas de l'agenda.
+ *
+ * Une ligne à toucher, pas une case à cocher : sur un téléphone, la cible doit
+ * faire la largeur. L'état se lit au trait et au ✓ plutôt qu'à un interrupteur
+ * — un interrupteur promet une bascule immédiate, or il y a une permission du
+ * système à traverser entre le doigt et le résultat. */
+.rappels { margin: var(--e3) 0 0; }
+
+.rappels-bouton {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--e2);
+  width: 100%;
+  padding: 13px 15px;
+  border: 1px solid var(--trait);
+  border-radius: var(--rayon);
+  background: var(--carte);
+  cursor: pointer;
+  text-align: left;
+  font: inherit;
+  color: var(--encre);
+}
+
+.rappels[data-etat="oui"] .rappels-bouton { border-color: var(--accent); }
+.rappels[data-etat="refuse"] .rappels-bouton { border-style: dashed; }
+
+.rappels-texte { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.rappels-titre { font-weight: 700; font-size: .9rem; }
+.rappels-aide { font-size: .76rem; color: var(--encre-douce); line-height: 1.4; }
+
+.rappels-etat {
+  flex: 0 0 auto;
+  font-size: 1.1rem;
+  font-weight: 700;
+  color: var(--accent);
+}
+
+/* « Il y a un contrôle prévu ».
+ *
+ * Une case à cocher dont la ligne entière se touche : sur un téléphone, viser
+ * un carré de 24 px est un pari. Le <label for> rend toute la bande cliquable,
+ * et le rembourrage lui donne la hauteur d'un doigt. */
+.coche {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin: var(--e3) 0 0;
+  padding: 12px 14px;
+  min-height: 48px;
+  border: 1px solid var(--trait);
+  border-radius: var(--rayon);
+  background: var(--carte);
+  cursor: pointer;
+  font-weight: 700;
+  font-size: .9rem;
+}
+
+.coche input[type="checkbox"] {
+  width: 22px;
+  height: 22px;
+  min-height: 0;
+  margin: 0;
+  flex: 0 0 auto;
+  accent-color: var(--accent);
+}
+
+.coche:has(input:checked) { border-color: var(--accent); }
+
 .zone-photos {
   display: flex;
   flex-direction: column;
@@ -619,7 +937,7 @@ select {
   border-radius: 12px;
   background: var(--voile);
   color: var(--papier);
-  font-family: var(--mono);
+  font-family: var(--utilitaire);
   font-size: .72rem;
   display: grid;
   place-items: center;
@@ -707,6 +1025,253 @@ select {
 .chapitre-titre { font-weight: 700; margin: 0; }
 .chapitre-notions { font-size: .85rem; color: var(--encre-douce); margin: 8px 0 0; }
 
+/* « Voir ce que j'ai lu » : la transcription, dépliable, sous chaque chapitre.
+   Un <details> natif — il s'ouvre au clavier, il s'imprime ouvert, et il ne
+   demande aucun état à tenir en JavaScript. */
+/* Ce qu'il reste de cours : une aide, pas une alarme — jusqu'à ce que ça
+   dépasse. Il ne paraissait qu'au bord de la limite ; il est là en permanence
+   depuis qu'on rappelle à l'élève ce qui lui reste au moment de photographier.
+   Une phrase qu'on lit à chaque visite mérite d'être lisible : le chiffré garde
+   le mono, mais pas la taille d'un compteur qu'on ne lisait qu'une fois. */
+.reste-pages {
+  font-family: var(--utilitaire);
+  font-size: .78rem;
+  line-height: 1.5;
+  letter-spacing: .02em;
+}
+.reste-pages[data-epuise] { color: var(--rouge); }
+
+/* --- Ce dont le modèle n'est pas sûr --------------------------------------
+ *
+ * La seule protection réelle contre l'erreur de transcription : elle ne se voit
+ * pas dans une fiche, et seul l'élève sait lire son écriture. Deux questions au
+ * maximum, posées avant tout le reste de l'écran — au-delà, il n'y répond plus.
+ *
+ * Le stylo du professeur pour le filet, parce que c'est une question qui attend
+ * une réponse ; pas l'aplat rouge de l'erreur, parce que rien n'est cassé.
+ */
+.doutes {
+  border: 1px solid var(--trait-fort);
+  border-left: 4px solid var(--accent);
+  border-radius: var(--rayon);
+  background: var(--carte);
+  padding: 16px 18px;
+  margin: 0 0 var(--e3);
+}
+
+/* La relecture du cours, sur la page d'accueil. La ligne fautive est barrée en
+   rouge comme dans la marge d'une copie, et l'explication tient dessous. */
+.relecture { display: flex; flex-direction: column; gap: var(--e3); }
+.relecture-mot { margin: 0; max-width: 62ch; color: var(--encre-douce); }
+.relecture-fin { font-size: .92rem; }
+.copie-verif .copie-reponse { color: var(--rouge); }
+
+/* Le même bloc que les doutes, mais rouge : ce n'est pas une question qu'on
+   pose à l'élève, c'est quelque chose qu'on lui montre. */
+.a-verifier { border-left-color: var(--rouge); }
+
+.verif { border-top: 1px solid var(--trait); padding-top: 12px; }
+.verif:first-child { border-top: 0; padding-top: 0; }
+
+/* Ce qui est écrit dans le cahier : une citation du cours, pas notre texte. */
+.verif-ecrit {
+  font-family: var(--manuscrit);
+  font-size: 1.06rem;
+  margin: 0 0 6px;
+  text-decoration: line-through;
+  text-decoration-color: color-mix(in srgb, var(--rouge) 55%, transparent);
+  text-decoration-thickness: 2px;
+}
+
+.verif-probleme { font-size: .9rem; margin: 0; }
+
+.verif-plutot {
+  font-family: var(--manuscrit);
+  font-size: 1.02rem;
+  margin: 8px 0 0;
+  color: var(--accent);
+}
+
+.verif-page {
+  font-family: var(--utilitaire);
+  font-size: .62rem;
+  letter-spacing: .1em;
+  text-transform: uppercase;
+  color: var(--encre-douce);
+  display: block;
+  margin: 6px 0 0;
+}
+
+.doutes h3 {
+  font-family: var(--titre);
+  font-size: 1.02rem;
+  margin: 0 0 4px;
+}
+
+.doutes-mot {
+  font-size: .86rem;
+  color: var(--encre-douce);
+  margin: 0 0 14px;
+}
+
+.doutes ul { list-style: none; margin: 0; padding: 0; display: flex;
+             flex-direction: column; gap: 12px; }
+
+.doute { border-top: 1px solid var(--trait); padding-top: 12px; }
+.doute:first-child { border-top: 0; padding-top: 0; }
+
+/* Ce qui a été lu, dans l'écriture du cahier : c'est une citation du cours de
+   l'élève, pas un texte de l'application. */
+.doute-lu {
+  font-family: var(--manuscrit);
+  font-size: 1.32rem;
+  line-height: 1.3;
+  color: var(--stylo-eleve);
+  margin: 0 0 2px;
+}
+
+.doute-ou {
+  font-family: var(--utilitaire);
+  font-size: .64rem;
+  letter-spacing: .05em;
+  color: var(--encre-douce);
+  margin: 0 0 10px;
+}
+
+.doute-choix { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+
+.doute-oui, .doute-non {
+  border: 1px solid var(--trait-fort);
+  border-radius: 999px;
+  background: var(--papier);
+  padding: 7px 15px;
+  min-height: 38px;
+  font-size: .86rem;
+  font-weight: 500;
+  color: var(--encre);
+  cursor: pointer;
+}
+
+.doute-oui { border-color: var(--accent); color: var(--accent); }
+.doute-oui:hover { background: var(--accent-doux); }
+.doute-non:hover { background: var(--papier); border-color: var(--encre-douce); }
+
+/* Les boutons discrets du produit prennent toute la largeur ; celui-ci vit dans
+   une rangée, il reprend la sienne. Sans ça « Je ne sais pas » passait à la
+   ligne et se retrouvait centré, comme posé là par accident. */
+.doute-passe {
+  width: auto;
+  padding: 7px 10px;
+  min-height: 38px;
+  font-size: .82rem;
+}
+
+.doute-champ {
+  flex: 1 1 200px;
+  min-width: 0;
+  font-family: var(--manuscrit);
+  font-size: 1.2rem;
+  color: var(--stylo-eleve);
+  padding: 6px 10px;
+  min-height: 38px;
+  border: 1px solid var(--trait-fort);
+  border-radius: 10px;
+  background: var(--papier);
+}
+
+.doute-merci {
+  font-size: .88rem;
+  color: var(--acquis);
+  margin: 0;
+}
+
+.relire { margin: 12px 0 0 36px; }
+
+.relire-titre {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  cursor: pointer;
+  font-family: var(--utilitaire);
+  font-size: .68rem;
+  letter-spacing: .06em;
+  color: var(--accent);
+  padding: 4px 0;
+}
+
+/* Le chevron, à la place du triangle du navigateur : replié par défaut, le
+   dépliant doit dire de lui-même qu'il s'ouvre — sinon personne ne le trouve,
+   et c'est précisément ce qu'on veut faire lire. */
+.relire-titre { list-style: none; }
+.relire-titre::-webkit-details-marker { display: none; }
+
+.relire-titre::before {
+  content: "›";
+  display: inline-block;
+  font-size: 1.1rem;
+  line-height: 1;
+  transition: transform .18s ease;
+}
+
+.relire[open] .relire-titre::before { transform: rotate(90deg); }
+.relire-titre:hover { text-decoration: underline; }
+
+@media (prefers-reduced-motion: reduce) {
+  .relire-titre::before { transition: none; }
+}
+
+.relire-mot { font-size: .8rem; color: var(--encre-douce); margin: 6px 0 8px; }
+
+/* Plafonné : une transcription de trois pages ne doit pas repousser
+   « Oui, c'est tout » hors de l'écran. */
+.relire-texte {
+  max-height: 260px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  white-space: pre-wrap;
+  padding: var(--e2);
+  border: 1px solid var(--trait);
+  border-radius: var(--rayon);
+  background: var(--papier);
+  font-size: .84rem;
+  line-height: 1.55;
+}
+
+/* Le séparateur de page : l'élève doit pouvoir dire « ça, c'est ma feuille 2 ». */
+.relire-page {
+  margin: 14px 0 6px;
+  padding-top: 10px;
+  border-top: 1px solid var(--trait);
+  font-family: var(--utilitaire);
+  font-size: .62rem;
+  letter-spacing: .1em;
+  text-transform: uppercase;
+  color: var(--encre-douce);
+}
+
+.relire-page:first-child { margin-top: 0; padding-top: 0; border-top: 0; }
+.relire-bout { margin: 0; }
+
+.relire-faux {
+  margin-top: 10px;
+  padding: 6px 12px;
+  border: 1px solid var(--trait);
+  border-radius: 999px;
+  background: none;
+  font: inherit;
+  font-size: .78rem;
+  color: var(--encre-douce);
+  cursor: pointer;
+}
+
+.relire-faux:hover { border-color: var(--rouge); color: var(--rouge); }
+
+.relire-merci { margin-top: 10px; font-size: .8rem; color: var(--accent); }
+
+@media (max-width: 480px) {
+  .relire { margin-left: 0; }
+}
+
 .alerte {
   background: var(--rouge-doux);
   border: 0;
@@ -722,35 +1287,6 @@ select {
 
 /* --- Carrefour : deux choix de poids strictement égal -------------------- */
 
-.carrefour { display: grid; gap: 14px; }
-
-.case-carrefour {
-  display: block;
-  width: 100%;
-  text-align: left;
-  background: var(--t0);
-  border: 0;
-  border-radius: var(--rayon-carte);
-  box-shadow: var(--ombre-carte);
-  padding: 24px;
-  min-height: 132px;
-  color: var(--encre);
-}
-
-.carrefour .case-carrefour:nth-child(2) { background: var(--t3); }
-
-.case-carrefour:active { transform: scale(.985); }
-
-.case-carrefour strong {
-  display: block;
-  font-family: var(--titre);
-  font-weight: 600;
-  font-size: 1.24rem;
-  letter-spacing: -.015em;
-  margin-bottom: 8px;
-}
-
-.case-carrefour span { display: block; font-size: .88rem; color: var(--encre-douce); }
 
 /* --- Fiches -------------------------------------------------------------
  *
@@ -790,12 +1326,17 @@ select {
 }
 
 .fiche-souffle {
-  font-family: var(--mono);
-  font-size: .71rem;
-  letter-spacing: .07em;
-  text-transform: lowercase;
+  font-family: var(--utilitaire);
+  font-size: .68rem;
+  letter-spacing: .09em;
+  text-transform: uppercase;
   color: var(--encre-douce);
-  margin: 8px 0 16px;
+  margin: 8px 0 0;
+  padding-bottom: var(--e2);
+  /* Le filet double ferme la tête, comme une manchette : au-dessus le titre de
+     la fiche, en dessous ce qu'il y a dedans. */
+  border-bottom: 3px double var(--encre);
+  margin-bottom: var(--e3);
 }
 
 /* Sur un écran court, l’en-tête cède la place aux cartes. */
@@ -906,7 +1447,7 @@ select {
 
 .tuile-etat {
   flex: 0 0 auto;
-  font-family: var(--mono);
+  font-family: var(--utilitaire);
   font-size: .62rem;
   letter-spacing: .1em;
   text-transform: uppercase;
@@ -953,6 +1494,8 @@ select {
 
 .paquet::-webkit-scrollbar { display: none; }
 
+}
+
 @media (prefers-reduced-motion: reduce) {
   .paquet { scroll-behavior: auto; }
 }
@@ -961,6 +1504,11 @@ select {
   position: relative;
   flex: 0 0 min(82vw, 420px);
   scroll-snap-align: center;
+  /* À la souris ou au pavé tactile, une seule impulsion parcourt facilement
+     trois cartes : le défilement s'arrête alors sur la plus proche, et l'élève
+     a sauté deux parties de sa fiche sans les voir. « always » impose l'arrêt à
+     chaque carte — c'est la propriété faite pour ça. */
+  scroll-snap-stop: always;
   display: flex;
   flex-direction: column;
   height: 100%;
@@ -986,6 +1534,54 @@ select {
 }
 
 .carte-corps::-webkit-scrollbar { display: none; }
+
+/* La phrase à retenir, au pied de sa partie. Surlignée au feutre, comme un
+   élève le ferait dans son propre cours — pas encadrée comme un avertissement :
+   c'est le coeur du chapitre, pas une alerte. */
+.retenir-clair {
+  flex: 0 0 auto;
+  margin-top: 14px;
+  padding-top: 12px;
+  border-top: 1px solid color-mix(in srgb, var(--encre) 12%, transparent);
+}
+
+.retenir-clair-titre {
+  font-family: var(--utilitaire);
+  font-size: .6rem;
+  letter-spacing: .12em;
+  text-transform: uppercase;
+  color: color-mix(in srgb, var(--encre) 55%, transparent);
+  margin: 0 0 6px;
+}
+
+.retenir-clair-texte {
+  margin: 0;
+  font-size: .95rem;
+  line-height: 1.5;
+  font-weight: 500;
+  background: linear-gradient(to bottom, transparent 58%, var(--surligneur) 58%);
+  display: inline;
+  box-decoration-break: clone;
+  -webkit-box-decoration-break: clone;
+}
+
+/* Sur un ordinateur, la fiche prend la largeur, comme l'accueil et l'espace
+   personnel le font déjà. Dans la colonne de lecture de 660 pixels, elle tenait
+   deux cartes dont une coupée en deux, au milieu d'un écran vide aux trois
+   quarts. Ici, deux cartes entières et la troisième qui dépasse pour dire qu'il
+   y a une suite — et le titre reste aligné sur elles, ce qu'un débordement du
+   seul paquet n'aurait pas donné.
+
+   Mais cette largeur-là est celle du PAQUET. En colonne, prise sur 1120 pixels,
+   une ligne de fiche faisait cent trente caractères : on perd la ligne suivante
+   en revenant à la marge, et c'est la lecture même qui se défait. La colonne
+   garde donc la colonne de lecture — et retrouve du même coup l'alignement du
+   « ← Retour », qui s'y cale et paraissait centré au milieu d'une fiche deux
+   fois plus large. */
+@media (min-width: 900px) {
+  .ecran-fiche:has(.paquet[data-vue="paquet"]) { max-width: min(var(--large), 92vw); }
+  .carte-fiche { flex: 0 0 460px; }
+}
 
 .carte-fiche[data-teinte="1"] { background: var(--t1); }
 .carte-fiche[data-teinte="2"] { background: var(--t2); }
@@ -1038,7 +1634,7 @@ select {
 }
 
 .carte-suite {
-  font-family: var(--mono);
+  font-family: var(--utilitaire);
   font-size: .66rem;
   letter-spacing: .12em;
   text-transform: uppercase;
@@ -1047,7 +1643,7 @@ select {
 }
 
 .carte-etiquette {
-  font-family: var(--mono);
+  font-family: var(--utilitaire);
   font-size: .68rem;
   letter-spacing: .14em;
   text-transform: uppercase;
@@ -1129,7 +1725,7 @@ select {
 }
 
 .reveler-geste {
-  font-family: var(--mono);
+  font-family: var(--utilitaire);
   font-size: .68rem;
   letter-spacing: .1em;
   color: color-mix(in srgb, var(--encre) 45%, transparent);
@@ -1303,7 +1899,7 @@ select {
 }
 
 .provenance-texte {
-  font-family: var(--mono);
+  font-family: var(--utilitaire);
   font-size: .66rem;
   letter-spacing: .09em;
   color: color-mix(in srgb, var(--encre) 55%, transparent);
@@ -1329,7 +1925,7 @@ select {
 }
 
 .legende-page {
-  font-family: var(--mono);
+  font-family: var(--utilitaire);
   font-size: .7rem;
   letter-spacing: .1em;
   color: rgba(255, 255, 255, .72);
@@ -1388,7 +1984,56 @@ select {
   min-height: 44px;
 }
 
-/* Pour qui préfère tout lire d’une traite : les cartes se remettent en colonne. */
+/* --- LE SOMMAIRE DE LA FICHE ---------------------------------------------
+ *
+ * Trois lignes qui disent ce qu'il y a dedans. Sur un fond creux, encadré de
+ * filets : c'est un bloc de service, il ne doit pas se lire comme une notion.
+ */
+.sommaire-fiche {
+  margin: 0 0 var(--e3);
+  padding: var(--e1) 0;
+  border-top: 1px solid var(--trait);
+  border-bottom: 1px solid var(--trait);
+  background: color-mix(in srgb, var(--trait) 22%, transparent);
+}
+.sommaire-ligne {
+  display: flex;
+  align-items: baseline;
+  gap: var(--e2);
+  width: 100%;
+  min-height: 44px;
+  padding: 7px var(--e2);
+  border: 0;
+  background: none;
+  color: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.sommaire-numero {
+  flex: 0 0 auto;
+  font-family: var(--utilitaire);
+  font-size: .66rem;
+  font-weight: 700;
+  color: var(--rouge);
+  font-variant-numeric: tabular-nums;
+}
+.sommaire-nom {
+  font-family: var(--titre);
+  font-size: .96rem;
+  line-height: 1.3;
+}
+
+/* --- LA FICHE EN COLONNE : UNE PAGE IMPRIMÉE -----------------------------
+ *
+ * Le paquet de cartes reste un paquet de cartes : teinte, arrondi, ombre, une
+ * notion par écran. C'est le bon objet pour réviser au doigt.
+ *
+ * En colonne, il devient autre chose : une page qu'on lit d'une traite. Les
+ * mêmes cartes cessent donc d'être des objets posés côte à côte et deviennent
+ * des SECTIONS séparées par un filet — sans quoi on obtenait une pile de
+ * vingt rectangles pastel arrondis, c'est-à-dire exactement le défaut que la
+ * refonte devait corriger.
+ */
 .paquet[data-vue="colonne"] {
   display: block;
   flex: none;
@@ -1397,6 +2042,7 @@ select {
   scroll-snap-type: none;
   margin-inline: 0;
   padding-inline: 0;
+  border-top: 1px solid var(--trait);
 }
 
 .ecran-fiche:has(.paquet[data-vue="colonne"]) { height: auto; }
@@ -1404,7 +2050,52 @@ select {
 .paquet[data-vue="colonne"] .carte-fiche {
   height: auto;
   min-height: 0;
-  margin-bottom: 14px;
+  margin-bottom: 0;
+  padding: var(--e3) 0;
+  background: none;
+  border-radius: 0;
+  box-shadow: none;
+  border-bottom: 1px solid var(--trait);
+}
+
+/* Le chiffre géant en filigrane appartient à la carte : sur une page, c'est le
+   numéro de section qui numérote, et deux numérotations se contredisent. */
+.paquet[data-vue="colonne"] .carte-chiffre { display: none; }
+
+/* La lueur au survol dit « ceci est un objet qu'on manipule ». En colonne il
+   n'y a plus d'objets, il y a une page : elle ne s'allume pas sous la souris. */
+.paquet[data-vue="colonne"] .carte-fiche::after { display: none; }
+
+/* La suite d'une section ne reprend ni son titre ni son « 2 sur 2 », et le
+   filet de séparation ne se pose pas au milieu d'une section : il sépare deux
+   notions, pas deux morceaux de la même. */
+.paquet[data-vue="colonne"] .carte-fiche[data-suite] > .carte-tete { display: none; }
+.paquet[data-vue="colonne"] .carte-fiche[data-suite] { padding-top: 0; }
+
+/* « 1 sur 2 » comptait des cartes. En colonne il n'y en a plus qu'une seule
+   suite de lignes : annoncer une seconde moitié que rien ne vient annoncer
+   ensuite, c'est promettre une page qui n'existe pas. */
+.paquet[data-vue="colonne"] .carte-suite { display: none; }
+
+/* Le recollement : sans ça, le dernier point du premier morceau et le premier
+   du second se touchent plus que deux points de la même liste. */
+.paquet[data-vue="colonne"] .carte-fiche[data-suite] .carte-corps > :first-child {
+  margin-top: 14px;
+}
+.paquet[data-vue="colonne"] .carte-fiche:has(+ .carte-fiche[data-suite]) {
+  padding-bottom: 0;
+  border-bottom: 0;
+}
+
+/* La provenance a une marge basse négative : elle mord dans le rembourrage de
+   la carte pour gagner trente pixels de texte. En colonne il n'y a plus de
+   rembourrage à mordre, et elle passait par-dessus la suite. */
+.paquet[data-vue="colonne"] .provenance { margin-bottom: 0; }
+
+/* Et « ton cahier · page 1 » se dit une fois par notion, à la fin — pas une
+   fois par morceau de notion. */
+.paquet[data-vue="colonne"] .carte-fiche:has(+ .carte-fiche[data-suite]) .provenance {
+  display: none;
 }
 
 .paquet[data-vue="colonne"] .carte-corps {
@@ -1415,34 +2106,206 @@ select {
 .paquet[data-vue="colonne"] .retenir { margin-top: 0; }
 .paquet[data-vue="colonne"] .carte-retenir .carte-corps { display: block; }
 
+/* « À retenir » : un bloc à filet bleu, pas une carte de plus. Le bleu est la
+   couleur de ce sur quoi on agit, et c'est bien ce qu'on demande ici — toucher
+   pour révéler. Le masque reste : c'est le seul moment de la fiche où l'élève
+   se teste, et le retirer rendrait la page plus belle et moins utile. */
+.paquet[data-vue="colonne"] .carte-retenir {
+  padding: var(--e2) var(--e3);
+  margin: 0 0 var(--e3);
+  border: 0;
+  border-left: 3px solid var(--accent);
+  background: var(--accent-doux);
+}
+
+.paquet[data-vue="colonne"] .carte-fin {
+  border-bottom: 0;
+  text-align: center;
+  padding: var(--e4) 0 var(--e3);
+}
+
+/* Les mots et les pièges ne sont pas des notions : ce sont les appareils de la
+   fiche, comme un lexique et un errata en fin d'ouvrage. Un fond creux les
+   distingue de ce qu'il y a à apprendre — sans fond, ils se lisaient comme une
+   quatrième notion. */
+.paquet[data-vue="colonne"] .carte-mots,
+.paquet[data-vue="colonne"] .carte-pieges {
+  background: color-mix(in srgb, var(--trait) 22%, transparent);
+  padding: var(--e3);
+}
+
+/* La barre des rubans est une commande du paquet : elle dit à quelle carte on
+   en est. En colonne il n'y a plus de carte courante, et le bouton de la vue
+   d'ensemble restait seul sur sa ligne, sans rien à commander. */
+.ecran-fiche:has(.paquet[data-vue="colonne"]) .barre-fiche { display: none; }
+
+/* --- L'atelier : sur quel cours ? ----------------------------------------
+ *
+ * Le contrôle blanc et la fiche de révision ne servaient qu'à l'intérieur d'une
+ * séance ouverte. Depuis sa page, on les lance sur n'importe quel cours déjà
+ * photographié : deux tuiles, puis un écran de choix commun.
+ */
+
+.ecran-atelier { display: flex; flex-direction: column; }
+
+.atelier-chapeau { color: var(--encre-douce); font-size: .93rem; margin: 0 0 var(--e3); }
+
+.atelier-etiquette-champ {
+  font-family: var(--utilitaire);
+  font-size: .64rem;
+  letter-spacing: .1em;
+  text-transform: uppercase;
+  color: var(--encre-douce);
+  margin: var(--e3) 0 var(--e1);
+}
+
+.atelier-chapitres { display: flex; flex-direction: column; gap: 8px; }
+
+/* Une case par chapitre : « réviser le chapitre 3 » est une demande plus
+   fréquente que « réviser l'année ». */
+.atelier-chapitre {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  padding: 12px 14px;
+  border: 1.5px solid var(--trait);
+  border-radius: var(--rayon);
+  background: var(--carte);
+  cursor: pointer;
+  min-height: 52px;
+}
+
+.atelier-chapitre:hover { border-color: var(--trait-fort); }
+.atelier-chapitre:has(input:checked) { border-color: var(--accent); background: var(--accent-doux); }
+
+.atelier-chapitre input { margin-top: 3px; accent-color: var(--accent); width: 18px; height: 18px; }
+.atelier-chapitre span { display: flex; flex-direction: column; }
+.atelier-chapitre b { font-size: .94rem; font-weight: 600; }
+.atelier-chapitre i {
+  font-style: normal;
+  font-size: .78rem;
+  color: var(--encre-douce);
+  margin-top: 2px;
+}
+
+/* La sortie de secours de l'atelier : le cours qui n'est pas dans la liste.
+   Séparée par un filet et posée sous le bouton principal, comme le pied d'un
+   formulaire : ce n'est pas ce qu'on vient faire ici, mais c'est la seule
+   chose à faire quand la liste ne contient pas ce qu'on cherche. */
+.atelier-ailleurs {
+  margin-top: var(--e4);
+  padding-top: var(--e3);
+  border-top: 1px solid var(--trait);
+  text-align: center;
+}
+
+.atelier-ailleurs p {
+  margin: 0 0 var(--e2);
+  font-size: .88rem;
+  color: var(--encre-douce);
+}
+
 /* --- Le contrôle -------------------------------------------------------- */
 
 .ecran-plein { min-height: 70vh; display: flex; flex-direction: column; }
 
+/* Il y avait là un compte à rebours, en face de la progression. Il est parti :
+   un élève qui révise n'a pas à se battre contre une horloge. Ce qui reste dit
+   où l'on en est, pas combien de temps il reste. */
 .barre-controle {
   display: flex;
   align-items: center;
-  justify-content: space-between;
   margin-bottom: 10px;
 }
 
 .progression { color: var(--encre-douce); }
 
-.chrono {
-  font-family: var(--mono);
-  font-variant-numeric: tabular-nums;
-  font-size: 1.05rem;
-  padding: 6px 12px;
-  border-radius: 999px;
-  background: var(--carte);
-  border: 0;
-  box-shadow: var(--ombre-carte);
+/* --- Le fil des questions ------------------------------------------------
+ *
+ * Une jauge de 3 px vivait ici. Elle disait à quelle fraction du contrôle on en
+ * était, et rien d'autre. Le fil dit la même chose, plus lesquelles sont déjà
+ * répondues, et c'est en plus la commande pour y retourner : trois informations
+ * et un geste dans l'objet qui n'en portait qu'un.
+ *
+ * Il défile horizontalement plutôt que de passer à la ligne : douze pastilles
+ * sur deux rangées font perdre la lecture « où j'en suis sur la longueur du
+ * sujet », qui est tout ce qu'on lui demande.
+ */
+.fil {
+  display: flex;
+  gap: 6px;
+  margin-bottom: 24px;
+  overflow-x: auto;
+  scrollbar-width: none;
+  padding-bottom: 2px;
 }
 
-.chrono[data-urgent="oui"] { color: var(--papier); background: var(--rouge); }
+.fil::-webkit-scrollbar { display: none; }
 
-.jauge { height: 3px; background: var(--trait); border-radius: 999px; overflow: hidden; margin-bottom: 24px; }
-#jauge-remplie { height: 100%; width: 0; background: var(--accent); transition: width .3s ease; }
+.fil-pas {
+  flex: 0 0 auto;
+  width: 30px;
+  height: 30px;
+  border-radius: 10px;
+  border: 1.5px solid var(--trait);
+  background: var(--carte);
+  color: var(--encre-douce);
+  font-family: var(--utilitaire);
+  font-size: .72rem;
+  cursor: pointer;
+  padding: 0;
+  transition: transform .15s cubic-bezier(.2, .7, .3, 1), border-color .15s ease;
+}
+
+.fil-pas:hover { transform: translateY(-2px); border-color: var(--trait-fort); }
+
+/* Répondue : un aplat doux. On voit d'un coup ce qu'il reste à faire, sans
+   avoir à se souvenir. */
+.fil-pas[data-repondue="oui"] {
+  background: var(--accent-doux);
+  border-color: color-mix(in srgb, var(--accent) 35%, transparent);
+  color: var(--accent);
+}
+
+/* Celle qu'on a sous les yeux. */
+.fil-pas[aria-current="true"] {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: var(--sur-accent);
+  font-weight: 700;
+}
+
+/* Ce qui reste en blanc, dit sur la question d'où l'on rend. */
+.aide-alerte { color: var(--partiel); }
+
+/* Précédente et suivante sur la même ligne : le retour est une commande de
+   même rang que l'avance, pas un lien de repentir en petit au-dessous.
+
+   « width: auto » n'est pas un détail : la règle générale des boutons dit
+   « width: 100% », juste pour un bouton qui tient seul sa ligne. En rangée,
+   « Précédente » prenait toute la largeur et « Valider et continuer » sortait
+   de l'écran par la droite. */
+.pas-de-controle { display: flex; gap: var(--e2); align-items: stretch; }
+
+.pas-de-controle > .principal {
+  flex: 1 1 auto;
+  width: auto;
+  min-width: 0;
+}
+
+.pas-de-controle > .secondaire {
+  flex: 0 1 auto;
+  width: auto;
+  min-width: 0;
+  padding-inline: var(--e3);
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .fil-pas { transition: none; }
+  .fil-pas:hover { transform: none; }
+}
 
 .partie { color: var(--accent); margin: 0 0 12px; }
 
@@ -1482,7 +2345,7 @@ select {
 .fragiles h3 { font-family: var(--titre); font-size: 1.1rem; font-weight: 600; margin-bottom: 10px; }
 .fragiles ol { margin: 0; padding-left: 20px; }
 .fragiles li { margin-bottom: 10px; }
-.fragiles li::marker { font-family: var(--mono); font-size: .85rem; color: var(--accent); }
+.fragiles li::marker { font-family: var(--utilitaire); font-size: .85rem; color: var(--accent); }
 .fragiles li:last-child { margin-bottom: 0; }
 .fragiles b { display: block; }
 .fragiles span { font-size: .88rem; color: var(--encre-douce); }
@@ -1520,7 +2383,7 @@ select {
   border-radius: 50%;
   display: grid;
   place-items: center;
-  font-family: var(--mono);
+  font-family: var(--utilitaire);
   font-size: .72rem;
   background: color-mix(in srgb, var(--encre) 7%, transparent);
   color: var(--encre-douce);
@@ -1538,7 +2401,7 @@ select {
 
 /* En tête de l'énoncé, pas au-dessus : le texte coule autour. */
 .etiquette-statut {
-  font-family: var(--mono);
+  font-family: var(--utilitaire);
   font-size: .6rem;
   letter-spacing: .1em;
   text-transform: uppercase;
@@ -1628,6 +2491,11 @@ details.detail-reponse p { font-size: .92rem; margin: 0 0 10px; }
 
 .etapes { list-style: none; padding: 0; margin: 0 0 24px; }
 
+/* Ce qu'on a déjà fait dans la matière, sur l'écran de reprise. L'écran
+   n'espace pas ses sections — elles portent leurs marges — et sans celle-ci la
+   dernière ligne collait au bloc du lien. */
+.pan-deja { margin-bottom: var(--e4); }
+
 .etapes li {
   display: flex;
   align-items: baseline;
@@ -1638,7 +2506,7 @@ details.detail-reponse p { font-size: .92rem; margin: 0 0 10px; }
 }
 
 .etapes li:last-child { border-bottom: 0; }
-.etapes .marqueur { flex: 0 0 22px; font-family: var(--mono); color: var(--acquis); }
+.etapes .marqueur { flex: 0 0 22px; font-family: var(--utilitaire); color: var(--acquis); }
 .etapes li[data-fait="non"] { color: var(--encre-douce); }
 .etapes li[data-fait="non"] .marqueur { color: var(--trait-fort); }
 
@@ -1656,7 +2524,7 @@ details.detail-reponse p { font-size: .92rem; margin: 0 0 10px; }
 
 .lien-reprise code {
   display: block;
-  font-family: var(--mono);
+  font-family: var(--utilitaire);
   font-size: .74rem;
   word-break: break-all;
   background: var(--papier);
@@ -1724,6 +2592,13 @@ details.detail-reponse p { font-size: .92rem; margin: 0 0 10px; }
 }
 
 .message[data-ton="alerte"] { background: var(--rouge); color: var(--papier); }
+
+/* Celui qui reste se signale : un liseré, et le curseur qui dit qu'on peut le
+   fermer. Sans ça il se confond avec ceux qui vont disparaître tout seuls. */
+.message[data-persistant] {
+  cursor: pointer;
+  border: 1px solid color-mix(in srgb, var(--sur-accent) 35%, transparent);
+}
 
 /* --- Dialogue ----------------------------------------------------------- */
 
@@ -1900,7 +2775,7 @@ h1 {
 /* Le code se lit à voix haute depuis un téléphone posé à côté : il faut des
    chiffres larges, espacés, et non proportionnels pour qu'ils ne dansent pas. */
 .champ-code {
-  font-family: var(--mono);
+  font-family: var(--utilitaire);
   font-size: 1.6rem;
   letter-spacing: .34em;
   text-align: center;
@@ -1997,6 +2872,35 @@ h1 {
 
 /* Trois barres : trop court, ça va, solide. Une jauge dit où on en est pendant
    qu'on tape ; une liste de règles ne se lit qu'après le refus. */
+/* L'âge et l'accord parental. Sobres exprès : c'est une formalité honnête, pas
+   un avertissement — l'encadrer en rouge ferait fuir la moitié des familles
+   pour une question à laquelle il faut simplement répondre. */
+.age { border: 0; margin: var(--e3) 0 0; padding: 0; }
+.age legend { font-size: .84rem; color: var(--encre-douce); padding: 0 0 6px; }
+.age-choix, .accord-case {
+  display: flex;
+  align-items: baseline;
+  gap: 9px;
+  padding: 7px 0;
+  font-size: .94rem;
+}
+.age-choix input, .accord-case input { flex: 0 0 auto; accent-color: var(--accent); }
+
+.accord {
+  border: 1px solid var(--trait-fort);
+  border-left: 4px solid var(--accent);
+  border-radius: var(--rayon);
+  background: var(--carte);
+  padding: 14px 16px;
+  margin: var(--e2) 0 0;
+}
+
+.accord-titre { font-family: var(--titre); font-size: 1rem; margin: 0 0 4px; }
+.accord-mot { font-size: .86rem; color: var(--encre-douce); margin: 0 0 8px; }
+.accord-liste { margin: 0 0 10px; padding-left: 18px; font-size: .88rem; }
+.accord-liste li { margin: 0 0 5px; }
+.accord-case { padding-top: 4px; }
+
 .jauge-mdp {
   display: grid;
   grid-template-columns: repeat(3, 1fr);
@@ -2039,7 +2943,7 @@ h1 {
   border-radius: 12px;
   background: var(--accent-doux);
   color: var(--accent);
-  font-family: var(--mono);
+  font-family: var(--utilitaire);
   font-size: .82rem;
   line-height: 1.5;
 }
@@ -2206,7 +3110,7 @@ h1 {
 }
 
 .acces-perso-mot {
-  font-family: var(--mono);
+  font-family: var(--utilitaire);
   font-size: .62rem;
   letter-spacing: .1em;
   text-transform: uppercase;
@@ -2233,7 +3137,7 @@ h1 {
 .apercu { position: relative; }
 
 .apercu-invite {
-  font-family: var(--mono);
+  font-family: var(--utilitaire);
   font-size: .62rem;
   letter-spacing: .12em;
   text-transform: uppercase;
@@ -2317,7 +3221,7 @@ h1 {
 }
 
 .apercu-etiquette {
-  font-family: var(--mono);
+  font-family: var(--utilitaire);
   font-size: .62rem;
   letter-spacing: .12em;
   text-transform: uppercase;
@@ -2354,7 +3258,7 @@ h1 {
   display: flex;
   align-items: center;
   gap: 8px;
-  font-family: var(--mono);
+  font-family: var(--utilitaire);
   font-size: .62rem;
   letter-spacing: .08em;
   color: color-mix(in srgb, var(--encre) 55%, transparent);
@@ -2442,7 +3346,7 @@ h1 {
   display: flex;
   align-items: center;
   gap: 8px;
-  font-family: var(--mono);
+  font-family: var(--utilitaire);
   font-size: .7rem;
   letter-spacing: .14em;
   text-transform: uppercase;
@@ -2519,59 +3423,146 @@ h1 {
  * hauteur ne dépend plus du nombre de séances.
  */
 
-.ecran-espace { display: flex; flex-direction: column; gap: var(--e4); }
+/* Un écart identique entre tous les blocs, c'est l'absence de groupement —
+   « une page où tout a le même poids n'a plus de hiérarchie ». Chaque bloc
+   porte donc SA marge : le titre est collé à ce qui presse, la liste respire,
+   le compte est loin. */
+.ecran-espace { display: flex; flex-direction: column; gap: 0; }
+
+/* --- Jour ou nuit --------------------------------------------------------
+ *
+ * Deux dessins, pas un mot : un soleil et une lune se lisent avant d'être lus.
+ * Posés en haut à droite, sur la marge de la carte, là où l'œil passe déjà en
+ * arrivant — et assez petits pour ne pas concurrencer le prénom.
+ *
+ * L'allumé prend l'accent plutôt qu'une pastille : à deux boutons de la taille
+ * d'une icône, un fond plein ferait une tache, et la couleur suffit à dire
+ * lequel est le sien.
+ */
+.apparence {
+  margin-bottom: calc(-1 * var(--e3));
+  display: flex;
+  justify-content: flex-end;
+  gap: 2px;
+}
+
+.apparence-cote {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 38px;
+  height: 38px;
+  padding: 0;
+  border: 0;
+  border-radius: 999px;
+  background: none;
+  color: color-mix(in srgb, var(--encre) 38%, transparent);
+  cursor: pointer;
+  transition: color .18s ease, background .18s ease;
+}
+
+.apparence-cote:hover { color: color-mix(in srgb, var(--encre) 70%, transparent); }
+
+/* --- Un réglage qui se dit en toutes lettres ----------------------------
+ *
+ * Deux dessins suffisent pour la lumière : un soleil et une lune se lisent
+ * avant d'être lus. Pour les couleurs des matières il n'y a pas de dessin
+ * évident — « sobre » et « pastel » ne se dessinent pas — donc on les écrit.
+ * Même objet, même grammaire que la bascule des archives : deux moitiés, une
+ * seule allumée. */
+.reglage {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--e2);
+  flex-wrap: wrap;
+  margin-top: var(--e3);
+}
+
+.reglage-mot { margin: 0; font-size: .88rem; color: var(--encre-douce); }
+
+.bascule-reglage {
+  display: flex;
+  gap: 2px;
+  padding: 3px;
+  border: 1px solid var(--trait);
+  border-radius: var(--rayon);
+}
+
+.bascule-reglage-cote {
+  min-height: 38px;
+  padding: 0 14px;
+  border: 0;
+  border-radius: 2px;
+  background: none;
+  cursor: pointer;
+  font-family: var(--utilitaire);
+  font-size: .78rem;
+  font-weight: 600;
+  color: var(--encre-douce);
+  transition: color .18s ease, background .18s ease;
+}
+
+.bascule-reglage-cote:hover { color: var(--encre); }
+
+.bascule-reglage-cote[aria-checked="true"] {
+  background: var(--accent);
+  color: var(--sur-accent);
+  font-weight: 700;
+}
+
+.apparence-cote[aria-checked="true"] {
+  color: var(--accent);
+  background: var(--accent-doux);
+}
+
+.apparence-signe { width: 19px; height: 19px; }
+
+@media (prefers-reduced-motion: reduce) {
+  .apparence-cote { transition: none; }
+}
 
 .bandeau-droite { display: flex; align-items: center; gap: var(--e2); }
 
 
-/* --- La carte de l'année -------------------------------------------------
+/* --- Qui je suis ---------------------------------------------------------
  *
- * Une seule carte, rien de caché derrière. Elle empilait trois styles de
- * conteneurs dans un petit rectangle — une boîte pour l'échéance, une autre
- * pour les chiffres, le tout dans un troisième. Elle ne porte plus que
- * l'identité, les trois chiffres et la frise : le reste est sorti à côté.
+ * Il y avait là une carte d'élève en papier seyès : l'emblème, le prénom, la
+ * classe, trois compteurs, la frise de l'année et la porte de l'agenda, le tout
+ * dans un rectangle. Les compteurs sont passés sur la porte qui les concerne,
+ * la frise dans l'agenda. Ne restait qu'un bandeau teinté portant l'emblème,
+ * le prénom et la classe — et ce bandeau était laid : un champ de formulaire
+ * encadré, posé au milieu d'une bande de couleur, sous une ligne de capitales
+ * en chasse fixe qui faisait fiche d'état civil.
+ *
+ * Plus de bandeau. Une ligne : un emblème de la couleur qu'on a choisie, son
+ * prénom écrit comme un titre, sa classe dite à voix basse en dessous. C'est
+ * la seule chose de la page qui ne soit pas une porte, et elle doit donc être
+ * la plus discrète.
  */
-.carte-annee {
-  position: relative;
-  background-color: var(--carte);
-  border-radius: var(--rayon-carte);
-  box-shadow: var(--ombre-carte);
-  padding: var(--e4);
-  padding-left: calc(var(--e4) + 12px);
-  overflow: hidden;
+.moi {
   display: flex;
-  flex-direction: column;
+  align-items: center;
   gap: var(--e3);
 }
 
-/* La teinte choisie dans l'atelier. */
-.carte-annee[data-teinte="0"] { background-color: color-mix(in srgb, var(--t0) 55%, var(--carte)); }
-.carte-annee[data-teinte="1"] { background-color: color-mix(in srgb, var(--t1) 55%, var(--carte)); }
-.carte-annee[data-teinte="2"] { background-color: color-mix(in srgb, var(--t2) 55%, var(--carte)); }
-.carte-annee[data-teinte="3"] { background-color: color-mix(in srgb, var(--t3) 55%, var(--carte)); }
-.carte-annee[data-teinte="4"] { background-color: color-mix(in srgb, var(--t4) 55%, var(--carte)); }
-.carte-annee[data-teinte="5"] { background-color: color-mix(in srgb, var(--t5) 55%, var(--carte)); }
+.moi-identite { min-width: 0; flex: 1; }
 
-/* Le filet de marge, comme sur une copie double. */
-.carte-annee::before {
-  content: "";
-  position: absolute;
-  top: 0;
-  bottom: 0;
-  left: 16px;
-  width: 2px;
-  background: var(--marge);
-}
+/* Le soleil et la lune vivent sur cette ligne : ils règlent l'apparence de
+   l'élève, pas celle d'une porte. La règle générale les colle en bas à droite
+   d'une carte ; ici ils sont au bout d'une rangée. */
+.moi .apparence { margin: 0; flex: 0 0 auto; }
 
-.annee-haut { display: flex; align-items: center; gap: var(--e3); }
-
+/* La teinte choisie dans l'atelier habille l'emblème. Elle habillait le
+   bandeau ; sans bandeau, elle se pose sur le seul objet qui est vraiment à
+   l'élève — et un aplat de 56 px dit une couleur mieux qu'une bande pâle. */
 .embleme {
   flex: 0 0 auto;
   width: 56px;
   height: 56px;
   border-radius: 18px;
   border: 1px solid color-mix(in srgb, var(--encre) 10%, transparent);
-  background: color-mix(in srgb, var(--carte) 75%, transparent);
+  background-color: color-mix(in srgb, var(--t0) 70%, var(--carte));
   font-size: 1.6rem;
   line-height: 1;
   display: grid;
@@ -2579,104 +3570,1468 @@ h1 {
   transition: transform .2s cubic-bezier(.2, .7, .3, 1);
 }
 
+.moi[data-teinte="1"] .embleme { background-color: color-mix(in srgb, var(--t1) 70%, var(--carte)); }
+.moi[data-teinte="2"] .embleme { background-color: color-mix(in srgb, var(--t2) 70%, var(--carte)); }
+.moi[data-teinte="3"] .embleme { background-color: color-mix(in srgb, var(--t3) 70%, var(--carte)); }
+.moi[data-teinte="4"] .embleme { background-color: color-mix(in srgb, var(--t4) 70%, var(--carte)); }
+.moi[data-teinte="5"] .embleme { background-color: color-mix(in srgb, var(--t5) 70%, var(--carte)); }
+
 .embleme:active { transform: scale(.94) rotate(-8deg); }
 
-.annee-identite { min-width: 0; flex: 1; }
-
-/* Le prénom est écrit en grand : c'est la page de quelqu'un. Sans cadre non
-   plus — un champ encadré au milieu d'une carte fait formulaire. */
-.champ-prenom {
+/* LE PRÉNOM N'EST PAS UN CHAMP DE FORMULAIRE.
+ *
+ * Il était écrit « .champ-prenom », sans cadre et dans la fonte des titres,
+ * depuis le premier jour — et il sortait quand même encadré, en 16 px, dans la
+ * fonte du texte courant. La règle générale des champs le visait par
+ * « input[type="text"] », qui pèse (0,1,1) en spécificité là où une classe seule
+ * pèse (0,1,0) : un sélecteur d'attribut compte comme une classe, et s'ajoute à
+ * l'élément. Elle gagnait donc, en silence, contre l'intention écrite juste en
+ * dessous. « .moi .champ-prenom » pèse (0,2,0) et reprend la main.
+ *
+ * Le cadre revient au survol et au focus, jamais au repos : au repos, c'est un
+ * nom. Et tant que le champ est vide, un trait sous le texte de substitution
+ * dit qu'il y a là un blanc à remplir — comme sur un cahier. */
+.moi .champ-prenom {
   width: 100%;
   min-height: 0;
-  padding: 0;
+  padding: 2px 7px;
+  margin-left: -7px;
   border: 0;
+  border-radius: 9px;
   background: none;
   box-shadow: none;
   font-family: var(--titre);
   font-weight: 600;
-  font-size: clamp(1.7rem, 7vw, 2.1rem);
-  line-height: 1.1;
-  letter-spacing: -.025em;
+  font-size: clamp(1.5rem, 6.4vw, 1.85rem);
+  line-height: 1.15;
+  letter-spacing: -.02em;
   color: var(--encre);
+  text-overflow: ellipsis;
+  transition: background-color .16s ease;
 }
 
-.champ-prenom::placeholder { color: color-mix(in srgb, var(--encre) 26%, transparent); }
-.champ-prenom:focus-visible { outline-offset: 5px; border-radius: 4px; }
+.moi .champ-prenom::placeholder { color: color-mix(in srgb, var(--encre) 30%, transparent); }
+.moi .champ-prenom:hover { background-color: color-mix(in srgb, var(--encre) 5%, transparent); }
+.moi .champ-prenom:focus { background-color: color-mix(in srgb, var(--encre) 7%, transparent); }
+.moi .champ-prenom:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
 
-.annee-classe {
-  font-family: var(--mono);
-  font-size: .64rem;
-  letter-spacing: .11em;
+/* Le blanc à remplir, tant qu'il l'est. */
+.moi .champ-prenom:placeholder-shown {
+  box-shadow: inset 0 -2px 0 color-mix(in srgb, var(--accent) 40%, transparent);
+}
+
+/* À voix basse. En capitales et en chasse fixe, « 3E — 1 MATIÈRE » sous un
+   prénom se lisait comme une ligne de registre. */
+.moi-classe {
+  font-size: .82rem;
+  line-height: 1.3;
+  color: var(--encre-douce);
+  margin: 2px 0 0;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .embleme, .moi .champ-prenom { transition: none; }
+  .embleme:active { transform: none; }
+}
+
+/* --- L'atelier : son emblème et sa couleur -------------------------------
+ *
+ * C'est tout ce qu'il y a à personnaliser, et ça suffit : la page devient la
+ * sienne. Les pastilles de couleur n'avaient jamais eu de style — six capsules
+ * grises identiques, où l'on choisissait sa teinte à l'aveugle. Une pastille
+ * de couleur doit ÊTRE sa couleur.
+ */
+.atelier {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: var(--e3);
+  border-radius: var(--rayon-carte);
+  background: var(--carte);
+  box-shadow: var(--ombre-carte);
+}
+
+.atelier-titre {
+  font-family: var(--utilitaire);
+  font-size: .6rem;
+  letter-spacing: .09em;
   text-transform: uppercase;
-  color: color-mix(in srgb, var(--encre) 58%, transparent);
-  margin: 5px 0 0;
+  color: var(--encre-douce);
+  margin: 0;
 }
 
-/* Les trois chiffres racontent l'année : ils ont droit à la taille. */
-/* Trois colonnes, jamais un retour à la ligne : en « flex » avec une gouttière
-   fixe, « Contrôles blancs » passait à la ligne sur un écran de 360 px et la
-   carte gagnait 90 px. */
-.annee-chiffres {
-  display: grid;
-  grid-template-columns: repeat(3, auto);
-  justify-content: start;
-  gap: var(--e4);
-  margin: 0;
-  padding-top: var(--e2);
-  border-top: 1px solid color-mix(in srgb, var(--encre) 10%, transparent);
+.atelier-choix { display: flex; flex-wrap: wrap; gap: 8px; }
+.atelier-choix + .atelier-titre { margin-top: var(--e2); }
+
+.choix-embleme, .choix-teinte {
+  width: 42px;
+  height: 42px;
+  border: 1.5px solid color-mix(in srgb, var(--encre) 12%, transparent);
+  border-radius: 13px;
+  cursor: pointer;
+  padding: 0;
+  transition: transform .16s cubic-bezier(.2, .7, .3, 1), border-color .16s ease;
 }
 
-.annee-chiffre { display: flex; flex-direction: column; }
-
-.annee-chiffres dd {
-  margin: 0;
-  font-family: var(--titre);
-  font-weight: 600;
-  font-size: 1.9rem;
+.choix-embleme {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 1.3rem;
   line-height: 1;
+  background: var(--papier);
+}
+
+.choix-embleme:hover, .choix-teinte:hover { transform: scale(1.08); }
+
+.choix-embleme[aria-pressed="true"] {
+  border-color: var(--accent);
+  border-width: 2.5px;
+  background: var(--accent-doux);
+}
+
+.choix-teinte { background-color: var(--t0); }
+.choix-teinte[data-teinte="1"] { background-color: var(--t1); }
+.choix-teinte[data-teinte="2"] { background-color: var(--t2); }
+.choix-teinte[data-teinte="3"] { background-color: var(--t3); }
+.choix-teinte[data-teinte="4"] { background-color: var(--t4); }
+.choix-teinte[data-teinte="5"] { background-color: var(--t5); }
+
+/* Choisie, elle porte l'accent sur deux plans : le cerne et la coche. Le cerne
+   seul se confondait avec le survol sur un écran de téléphone, où il n'y a pas
+   de survol pour comparer. */
+.choix-teinte[aria-pressed="true"] {
+  border-color: var(--accent);
+  border-width: 2.5px;
+  box-shadow: inset 0 0 0 2px var(--carte);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .choix-embleme, .choix-teinte { transition: none; }
+  .choix-embleme:hover, .choix-teinte:hover { transform: none; }
+}
+
+/* --- LA CARCASSE ---------------------------------------------------------
+ *
+ * Une navigation qui ne disparaît jamais.
+ *
+ * Il y a eu six tuiles carrées, puis une barre de rubriques. Les deux avaient
+ * le même défaut, que le commanditaire a fini par nommer : « je n'aime pas le
+ * design, je veux un truc où on s'y retrouve ». On ne s'y retrouvait pas parce
+ * que les rubriques REMPLAÇAIENT la page — d'où un « Revenir » orphelin en bas,
+ * et rien, jamais, qui dise où l'on est.
+ *
+ * Tous les outils qu'un élève ouvre déjà tiennent la même règle : la barre
+ * reste, le centre change. Une seule pièce ici, et deux formes :
+ *
+ *   — au-dessus de 1024 px, une COLONNE à gauche : l'action principale en
+ *     haut, les quatre sections avec leurs comptes, les matières en second
+ *     niveau, le compte en bas ;
+ *   — en dessous, la même liste devient la BARRE D'ONGLETS DU BAS, et tout ce
+ *     qui ne tient pas dans cinq centimètres se retire.
+ *
+ * Elle est « fixed » dans les deux cas : le corps se décale d'autant, ce qui
+ * évite d'emboîter toute l'application dans une grille — et donc de toucher
+ * aux treize écrans pour en refaire un.
+ */
+.carcasse {
+  position: fixed;
+  z-index: 20;
+  background: var(--carcasse-fond);
+  display: flex;
+}
+
+.carcasse[hidden] { display: none; }
+
+.carcasse-tete, .carcasse-rubrique, .carcasse-matieres, .carcasse-moi { display: none; }
+
+.carcasse-liens { display: contents; }
+
+.carcasse-lien {
+  display: flex;
+  align-items: center;
+  border: 0;
+  background: none;
+  cursor: pointer;
+  font-family: var(--utilitaire);
+  color: var(--encre-douce);
+  text-align: left;
+}
+
+.carcasse-signe { width: 20px; height: 20px; flex: 0 0 auto; }
+
+.carcasse-compte {
+  font-family: var(--utilitaire);
+  font-size: .68rem;
+  font-weight: 700;
+  color: var(--encre-douce);
   font-variant-numeric: tabular-nums;
 }
 
-.annee-chiffres dt {
-  font-family: var(--mono);
-  font-size: .56rem;
-  letter-spacing: .1em;
-  text-transform: uppercase;
-  color: color-mix(in srgb, var(--encre) 55%, transparent);
-  margin-top: 5px;
+/* La pastille de l'agenda : elle ne compte pas, elle alerte. Un chiffre rouge
+   sur une destination, c'est la seule façon de dire « il y a une date » sans
+   occuper une ligne de la page. */
+.carcasse-alerte {
+  min-width: 17px;
+  height: 17px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0 4px;
+  border-radius: 999px;
+  background: var(--rouge);
+  color: #fff;
+  font-family: var(--utilitaire);
+  font-size: .62rem;
+  font-weight: 700;
 }
 
-/* La frise vit devant, pas au dos : c'est la forme de l'année, la seule chose
-   de cette page qui se regarde plutôt qu'elle ne se lit. */
-.annee-frise { display: flex; flex-direction: column; gap: 7px; }
+/* --- Forme 1 : la barre du bas, sur un téléphone ------------------------- */
+@media (max-width: 1023px) {
+  .carcasse {
+    left: 0;
+    right: 0;
+    bottom: 0;
+    border-top: 1px solid var(--trait);
+    padding-bottom: env(safe-area-inset-bottom);
+  }
+  .carcasse-liens {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    width: 100%;
+  }
+  .carcasse-lien {
+    flex-direction: column;
+    justify-content: center;
+    gap: 4px;
+    /* 60 px : au-dessous, une cible en bas d'écran se rate au pouce. */
+    min-height: 60px;
+    padding: 6px 2px 8px;
+    font-size: .66rem;
+    font-weight: 600;
+    text-align: center;
+    position: relative;
+  }
+  .carcasse-lien[data-ici] { color: var(--accent); font-weight: 700; }
+  .carcasse-lien[data-ici] .carcasse-signe { stroke-width: 2; }
+  /* Le trait du haut marque l'onglet courant, comme le fait le soulignement
+     d'un onglet ordinaire — mais du bon côté, celui par où l'œil arrive. */
+  .carcasse-lien[data-ici]::before {
+    content: "";
+    position: absolute;
+    top: -1px;
+    left: 18%;
+    right: 18%;
+    height: 2px;
+    background: var(--accent);
+  }
+  .carcasse-compte { display: none; }
+  .carcasse-alerte { position: absolute; top: 5px; left: 56%; }
+}
+
+/* --- Forme 2 : la colonne, sur un ordinateur ---------------------------- */
+@media (min-width: 1024px) {
+  .carcasse {
+    left: 0;
+    top: 0;
+    bottom: 0;
+    width: var(--carcasse-large);
+    flex-direction: column;
+    border-right: 1px solid var(--trait);
+    overflow-y: auto;
+  }
+
+  .carcasse-tete { display: block; padding: 18px 16px 14px; }
+
+  .carcasse-marque {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    width: 100%;
+    margin: 0 0 14px;
+    padding: 4px 0;
+    border: 0;
+    background: none;
+    cursor: pointer;
+    text-align: left;
+    font-family: var(--utilitaire);
+    font-size: .74rem;
+    font-weight: 700;
+    letter-spacing: .2em;
+    text-transform: uppercase;
+    color: var(--encre);
+  }
+  .carcasse-marque .logo-marque { width: 22px; height: 22px; }
+
+  .carcasse-fabrique {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    width: 100%;
+    min-height: 42px;
+    border: 0;
+    border-radius: var(--rayon);
+    background: var(--accent);
+    color: var(--sur-accent);
+    cursor: pointer;
+    font-family: var(--utilitaire);
+    font-size: .84rem;
+    font-weight: 700;
+  }
+  .carcasse-fabrique .carcasse-signe { width: 17px; height: 17px; }
+
+  .carcasse-rubrique {
+    display: block;
+    margin: 0 0 4px;
+    padding: 0 16px;
+    font-family: var(--utilitaire);
+    font-size: .64rem;
+    font-weight: 700;
+    letter-spacing: .14em;
+    text-transform: uppercase;
+    color: var(--encre-douce);
+  }
+  .carcasse-rubrique-deux { margin-top: 20px; }
+
+  .carcasse-liens {
+    display: flex;
+    flex-direction: column;
+    gap: 1px;
+    padding: 0 10px;
+  }
+  .carcasse-lien {
+    gap: 10px;
+    min-height: 38px;
+    padding: 0 10px;
+    border-radius: var(--rayon);
+    font-size: .85rem;
+    color: var(--encre);
+  }
+  .carcasse-lien:hover { background: color-mix(in srgb, var(--encre) 5%, transparent); }
+  .carcasse-lien[data-ici] { background: var(--carcasse-ici); font-weight: 700; }
+  .carcasse-nom { flex: 1; min-width: 0; }
+
+  .carcasse-matieres {
+    display: flex;
+    flex-direction: column;
+    gap: 1px;
+    padding: 0 10px;
+  }
+  .carcasse-matiere {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    min-height: 36px;
+    padding: 0 10px;
+    border: 0;
+    border-radius: var(--rayon);
+    background: none;
+    cursor: pointer;
+    font-family: var(--utilitaire);
+    font-size: .8rem;
+    color: var(--encre);
+    text-align: left;
+  }
+  .carcasse-matiere:hover { background: color-mix(in srgb, var(--encre) 5%, transparent); }
+  .carcasse-matiere-code {
+    flex: 0 0 auto;
+    width: 22px;
+    height: 22px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    border-radius: 3px;
+    font-size: .58rem;
+    font-weight: 700;
+  }
+  .carcasse-matiere-nom { flex: 1; min-width: 0; }
+
+  /* Le code porte la teinte de sa matière, la même que dans les archives et
+     sur les puces de filtre. Sans elle, quatre pastilles grises côte à côte ne
+     se distinguent que par leurs trois lettres — et c'est justement la couleur
+     qui fait qu'on trouve sa matière sans lire. */
+  .carcasse-matiere-code[data-teinte="0"] { background: var(--t0); color: var(--m0); }
+  .carcasse-matiere-code[data-teinte="1"] { background: var(--t1); color: var(--m1); }
+  .carcasse-matiere-code[data-teinte="2"] { background: var(--t2); color: var(--m2); }
+  .carcasse-matiere-code[data-teinte="3"] { background: var(--t3); color: var(--m3); }
+  .carcasse-matiere-code[data-teinte="4"] { background: var(--t4); color: var(--m4); }
+  .carcasse-matiere-code[data-teinte="5"] { background: var(--t5); color: var(--m5); }
+
+  .carcasse-moi {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin-top: auto;
+    min-height: 58px;
+    padding: 0 16px;
+    border: 0;
+    border-top: 1px solid var(--trait);
+    background: none;
+    cursor: pointer;
+    text-align: left;
+    color: var(--encre);
+  }
+  .carcasse-moi:hover { background: color-mix(in srgb, var(--encre) 5%, transparent); }
+  .carcasse-initiale {
+    flex: 0 0 auto;
+    width: 30px;
+    height: 30px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    border-radius: 50%;
+    background: var(--accent);
+    color: var(--sur-accent);
+    font-family: var(--utilitaire);
+    font-size: .82rem;
+    font-weight: 700;
+  }
+  .carcasse-moi-texte { flex: 1; min-width: 0; display: flex; flex-direction: column; line-height: 1.25; }
+  .carcasse-moi-texte b { font-family: var(--utilitaire); font-size: .82rem; font-weight: 700; }
+  .carcasse-moi-texte i {
+    font-style: normal;
+    font-family: var(--utilitaire);
+    font-size: .72rem;
+    color: var(--encre-douce);
+  }
+  .carcasse-chevron { color: var(--encre-douce); font-size: .8rem; }
+
+  /* La marque est dans la colonne : la redire dans le bandeau, c'est deux fois
+     le même mot à 30 px d'écart. Le rond et le compte à rebours restent — ils
+     ramènent à une séance en cours, ce que la colonne ne fait pas. */
+  html[data-ecran="espace"] #bandeau .marque-bandeau,
+  html[data-ecran="matiere"] #bandeau .marque-bandeau { display: none; }
+
+  /* Et s'il ne reste rien dedans, il s'en va : un filet de 21 px au-dessus de
+     la page n'est pas un bandeau, c'est une rayure. */
+  #bandeau[data-vide="oui"] { display: none; }
+}
+
+/* --- LE CORPS SE DÉCALE DE LA CARCASSE -----------------------------------
+ *
+ * Plutôt que d'emboîter les treize écrans dans une grille — donc de tous les
+ * toucher pour en refaire un — la carcasse est « fixed » et le corps prend la
+ * place qu'elle occupe. Seulement là où elle est : sur l'écran des photos ou
+ * pendant un contrôle, elle n'existe pas et le corps reprend tout.
+ */
+html[data-ecran="espace"] body,
+html[data-ecran="matiere"] body {
+  padding-bottom: calc(62px + env(safe-area-inset-bottom));
+}
+
+@media (min-width: 1024px) {
+  html[data-ecran="espace"] body,
+  html[data-ecran="matiere"] body {
+    padding-bottom: 0;
+    padding-left: var(--carcasse-large);
+  }
+}
+
+/* --- LA TÊTE DE PAGE ------------------------------------------------------
+ *
+ * La page n'avait pas de nom : on tombait sur une liste sans savoir de quoi
+ * elle était la liste. Et son action principale — un aplat de 96 px tout en
+ * bas, après 46 px de vide — passait devant l'alerte qu'elle devait laisser
+ * passer. Un titre, son compte, sa phrase, son action : c'est la tête de page
+ * de n'importe quel outil qu'on ouvre tous les jours.
+ */
+.tete-page {
+  margin-bottom: var(--e3);
+  padding-bottom: var(--e2);
+  border-bottom: 2px solid var(--encre);
+}
+
+.tete-page-ligne {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--e2);
+}
+
+.tete-page-nom {
+  margin: 0;
+  font-family: var(--titre);
+  font-size: 1.6rem;
+  font-weight: 600;
+  line-height: 1.15;
+}
+
+.tete-page-compte {
+  font-family: var(--utilitaire);
+  font-size: .9rem;
+  font-weight: 600;
+  color: var(--encre-douce);
+  font-variant-numeric: tabular-nums;
+}
+
+.tete-page-mot { margin: 7px 0 0; font-size: .82rem; color: var(--encre-douce); }
+
+.tete-page-court { display: none; }
+@media (max-width: 599px) {
+  .tete-page-long { display: none; }
+  .tete-page-court { display: inline; }
+}
+
+.tete-page-action {
+  flex: 0 0 auto;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  width: auto;
+  min-height: 44px;
+  margin-top: 0;
+  padding: 0 16px;
+  font-size: .9rem;
+}
+.tete-page-signe { width: 17px; height: 17px; }
+
+/* Sur la colonne de gauche, la carcasse porte déjà cette action. La dire deux
+   fois sur le même écran, c'est demander laquelle est la vraie. */
+@media (min-width: 1024px) {
+  .tete-page-action { display: none; }
+}
+
+/* --- LES COLONNES DE LA PAGE --------------------------------------------- */
+.colonne-liste { min-width: 0; }
+
+.rail { display: none; }
+
+@media (min-width: 1180px) {
+  .colonnes-espace {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 272px;
+    gap: var(--e5);
+    align-items: start;
+  }
+  .rail:not([hidden]) { display: block; }
+}
+
+.rail-titre {
+  margin: 0 0 9px;
+  font-family: var(--utilitaire);
+  font-size: .64rem;
+  font-weight: 700;
+  letter-spacing: .14em;
+  text-transform: uppercase;
+  color: var(--encre-douce);
+}
+.rail-titre-deux { margin-top: 18px; padding-top: 16px; border-top: 1px solid var(--encre); }
+
+.rail-semaine {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: 3px;
+  margin-bottom: 12px;
+}
+.rail-jour {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 3px;
+  padding: 5px 0 6px;
+  border-radius: var(--rayon);
+  font-family: var(--utilitaire);
+  font-size: .58rem;
+  font-weight: 700;
+  color: var(--encre-douce);
+}
+.rail-jour b { font-family: var(--titre); font-size: .86rem; font-weight: 600; line-height: 1; }
+.rail-jour[data-jour="aujourdhui"] { background: var(--encre); color: var(--papier); }
+.rail-jour[data-jour="controle"] { background: var(--rouge-doux); color: var(--rouge); }
+
+.rail-date {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  width: 100%;
+  padding: 9px 0;
+  border: 0;
+  border-top: 1px solid var(--trait);
+  background: none;
+  cursor: pointer;
+  text-align: left;
+}
+.rail-date-quand {
+  flex: 0 0 auto;
+  font-family: var(--utilitaire);
+  font-size: .62rem;
+  font-weight: 700;
+  letter-spacing: .05em;
+  text-transform: uppercase;
+  color: var(--rouge);
+}
+.rail-date-quoi { flex: 1; min-width: 0; font-size: .84rem; color: var(--encre); }
+
+.rail-lien {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  width: 100%;
+  min-height: 44px;
+  border: 0;
+  border-top: 1px solid var(--trait);
+  background: none;
+  cursor: pointer;
+  font-family: var(--utilitaire);
+  font-size: .82rem;
+  font-weight: 600;
+  color: var(--accent);
+  text-align: left;
+}
+
+.rail-compteur {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 7px 0;
+  border-bottom: 1px solid var(--trait);
+  font-size: .84rem;
+}
+.rail-compteur i { font-style: normal; color: var(--encre); }
+.rail-compteur b {
+  font-family: var(--utilitaire);
+  font-size: .82rem;
+  font-weight: 700;
+  color: var(--encre-douce);
+  font-variant-numeric: tabular-nums;
+}
+
+.rail-reprise { margin-top: 18px; }
+.rail-reprise-porte {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  width: 100%;
+  padding: 0;
+  border: 0;
+  background: none;
+  cursor: pointer;
+  text-align: left;
+}
+.rail-reprise-porte b {
+  font-family: var(--titre);
+  font-size: .96rem;
+  font-weight: 600;
+  line-height: 1.2;
+  color: var(--encre);
+}
+.rail-reprise-porte i {
+  font-style: normal;
+  font-family: var(--utilitaire);
+  font-size: .72rem;
+  color: var(--encre-douce);
+}
+
+/* --- MON COMPTE, AU PIED ------------------------------------------------- */
+.mon-compte {
+  margin-top: var(--e5);
+  padding-top: var(--e3);
+  border-top: 1px solid var(--trait);
+}
+.mon-compte-titre {
+  margin: 0 0 var(--e2);
+  font-family: var(--utilitaire);
+  font-size: .64rem;
+  font-weight: 700;
+  letter-spacing: .14em;
+  text-transform: uppercase;
+  color: var(--encre-douce);
+}
+
+/* Ce qui presse. C'était écrit en petit sous le nom d'une tuile de 169 px ;
+   c'est la seule chose de la page qui porte une date, et elle décide de la
+   soirée de l'élève. */
+.echeance {
+  display: flex;
+  gap: var(--e2);
+  align-items: flex-start;
+  padding: var(--e2) var(--e3);
+  /* Plus d'air sous l'alerte que sous le titre : elle se termine, la liste
+     commence. C'est le groupement qui manquait quand tout était à 46 px. */
+  margin-bottom: var(--e4);
+  background: var(--rouge-doux);
+  border-left: 3px solid var(--rouge);
+}
+.echeance[data-urgence="basse"] {
+  background: var(--partiel-doux);
+  border-left-color: var(--partiel);
+}
+/* Aucune date posée : ce n'est pas une alerte, c'est une invitation. Elle
+   garde la place et le ton change — la bande qui disparaît laissait un compte
+   neuf sans rien à faire. */
+.echeance[data-urgence="aucune"] {
+  background: var(--accent-doux);
+  border-left-color: var(--accent);
+}
+.echeance[data-urgence="aucune"] .echeance-signe { color: var(--accent); }
+.echeance-signe { color: var(--rouge); font-weight: 700; font-size: 1rem; line-height: 1.4; }
+.echeance[data-urgence="basse"] .echeance-signe { color: var(--partiel); }
+.echeance-mot { margin: 0; font-size: .88rem; line-height: 1.45; }
+.echeance-mot b {
+  display: block;
+  font-family: var(--titre);
+  font-size: 1.04rem;
+  font-weight: 600;
+  line-height: 1.25;
+}
+.echeance-mot span { color: var(--encre-douce); font-size: .84rem; }
+
+/* L'action DANS la bande. On ne dit pas à quelqu'un que ça brûle en le laissant
+   chercher la sortie : l'alerte nommait trois notions fragiles et l'élève
+   devait deviner qu'on les retravaille depuis la liste, deux écrans plus loin.
+   Elle porte la couleur de l'urgence, pas celle de l'accent : c'est la seule
+   chose de la page qui presse, et deux bleus côte à côte se valent. */
+.echeance-action {
+  flex: 0 0 auto;
+  align-self: center;
+  min-height: 40px;
+  padding: 0 14px;
+  border: 0;
+  border-radius: var(--rayon);
+  background: var(--rouge);
+  color: var(--sur-rouge);
+  cursor: pointer;
+  font-family: var(--utilitaire);
+  font-size: .8rem;
+  font-weight: 700;
+}
+.echeance[data-urgence="basse"] .echeance-action { background: var(--partiel); color: var(--sur-partiel); }
+.echeance[data-urgence="aucune"] .echeance-action { background: var(--accent); color: var(--sur-accent); }
+
+/* Sur un téléphone, le bouton passe sous la phrase : à côté, il lui laissait
+   quatre mots par ligne. */
+@media (max-width: 599px) {
+  .echeance { flex-wrap: wrap; }
+  .echeance-action { width: 100%; align-self: stretch; margin-top: var(--e1); }
+}
+
+/* --- LA LISTE EN COLONNES ------------------------------------------------
+ *
+ * Sur un téléphone, une ligne empilée : le numéro, le titre, sa sous-ligne, et
+ * l'état à droite. Au-dessus de 900 px il y a la place pour ce que fait tout
+ * outil sérieux devant une liste — des colonnes, avec leurs en-têtes. La
+ * matière et la date sortent alors de la sous-ligne, où elles étaient
+ * empaquetées avec le reste, et deviennent deux colonnes qu'on peut balayer
+ * du regard.
+ */
+.rangs-tete { display: none; }
+
+@media (min-width: 900px) {
+  .rangs-tete {
+    display: grid;
+    grid-template-columns: 30px minmax(0, 1fr) 116px 104px 128px;
+    gap: var(--e2);
+    align-items: end;
+    padding: 0 var(--e2) 7px;
+    border-bottom: 1px solid var(--encre);
+    font-family: var(--utilitaire);
+    font-size: .6rem;
+    font-weight: 700;
+    letter-spacing: .12em;
+    text-transform: uppercase;
+    color: var(--encre-douce);
+  }
+  .rangs { border-top: 0; }
+  .rang-porte {
+    display: grid;
+    grid-template-columns: 30px minmax(0, 1fr) 116px 104px 128px;
+    gap: var(--e2);
+    align-items: center;
+  }
+  /* Ce que la sous-ligne empaquetait devient deux colonnes ; elle garde ce qui
+     n'en est pas une — « 3 notions fragiles », « pas encore de fiche ». */
+  .rang-matiere, .rang-quand {
+    font-family: var(--utilitaire);
+    font-size: .78rem;
+    color: var(--encre-douce);
+  }
+}
+
+/* Les morceaux de la sous-ligne sont des <i> pour pouvoir s'éteindre un par
+   un : ce sont des marqueurs, pas de l'italique. */
+.rang-sous i { font-style: normal; }
+
+.rang-matiere, .rang-quand { display: none; }
+
+@media (min-width: 900px) {
+  .rang-matiere, .rang-quand { display: block; }
+  /* Ce que la colonne dit maintenant sort de la phrase : le même fait écrit
+     deux fois sur la même ligne est du bruit. */
+  .rang-sous-mat, .rang-sous-quand { display: none; }
+}
+
+.outils-cours { margin-bottom: var(--e2); }
+.filtre-matiere {
+  font-family: var(--utilitaire);
+  font-size: .8rem;
+  font-weight: 600;
+  padding: 9px 14px;
+  min-height: 44px;
+  border: 1px solid var(--trait);
+  border-radius: var(--rayon);
+  background: var(--carte);
+  color: var(--encre);
+  cursor: pointer;
+}
+
+/* La liste, numérotée comme un sommaire. Le numéro est sur deux chiffres :
+   « 01 » et « 10 » alignés, sinon la colonne des titres tremble. */
+.rangs {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  border-top: 1px solid var(--trait);
+}
+.rang { border-bottom: 1px solid var(--trait); }
+.rang-porte {
+  display: flex;
+  gap: var(--e2);
+  align-items: baseline;
+  width: 100%;
+  min-height: 44px;
+  padding: 14px 4px;
+  border: 0;
+  background: none;
+  color: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.rang-porte:hover { background: color-mix(in srgb, var(--accent-doux) 55%, transparent); }
+.rang-numero {
+  flex: 0 0 auto;
+  font-family: var(--utilitaire);
+  font-size: .68rem;
+  font-weight: 700;
+  color: var(--rouge);
+  font-variant-numeric: tabular-nums;
+}
+.rang-quoi { flex: 1; min-width: 0; }
+.rang-quoi b {
+  display: block;
+  font-family: var(--titre);
+  font-size: 1.04rem;
+  font-weight: 600;
+  line-height: 1.25;
+  color: var(--encre);
+}
+.rang-sous {
+  display: block;
+  font-family: var(--utilitaire);
+  font-size: .78rem;
+  color: var(--encre-douce);
+  margin-top: 2px;
+}
+
+/* L'état est écrit, pas deviné. Trois couleurs, trois rôles : le bordeaux dit
+   qu'il reste du travail, le vert que non, le gris qu'on n'en sait rien. */
+.pastille-etat {
+  flex: 0 0 auto;
+  font-family: var(--utilitaire);
+  font-size: .68rem;
+  font-weight: 700;
+  padding: 3px 9px;
+  border-radius: 12px;
+  white-space: nowrap;
+}
+.pastille-etat[data-etat="acquis"] { background: var(--acquis-doux); color: var(--acquis); }
+.pastille-etat[data-etat="a-revoir"],
+.pastille-etat[data-etat="a-tester"] { background: var(--rouge-doux); color: var(--rouge); }
+.pastille-etat[data-etat="en-attente"] {
+  background: color-mix(in srgb, var(--trait) 45%, transparent);
+  color: var(--encre-douce);
+}
+
+.rangs-vide {
+  margin: 0;
+  padding: var(--e4) 0;
+  max-width: 46ch;
+  color: var(--encre-douce);
+  font-size: .92rem;
+}
+
+@media (prefers-reduced-motion: reduce) {
+}
+
+/* --- Fabriquer, depuis sa liste ------------------------------------------
+ *
+ * C'était deux carrés sur la page d'accueil qui ouvraient le même écran. Ici,
+ * le bouton est au bout des commandes de la liste : on cherche une fiche sur
+ * le chapitre 4, on ne la trouve pas, on l'écrit. */
+.fabriquer { display: flex; flex-direction: column; gap: 7px; }
+.fabriquer .secondaire { margin-top: 0; }
+.fabriquer .aide { margin: 0; }
+
+/* --- Supprimer une ligne d'archive ---------------------------------------
+ *
+ * À CÔTÉ de la ligne, jamais dedans : dans la ligne, un doigt qui vise
+ * « ouvrir » tomberait une fois sur dix sur « supprimer ». Discret au repos —
+ * on vient lire ses fiches, pas les jeter — et net dès qu'on l'approche. */
+.ligne-effacer {
+  flex: 0 0 auto;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 40px;
+  align-self: stretch;
+  border: 0;
+  border-radius: var(--rayon);
+  background: none;
+  color: color-mix(in srgb, var(--encre) 34%, transparent);
+  cursor: pointer;
+  padding: 0;
+  transition: color .16s ease, background .16s ease;
+}
+
+.ligne-effacer svg { width: 19px; height: 19px; }
+
+.ligne-effacer:hover {
+  color: var(--rouge);
+  background: color-mix(in srgb, var(--rouge) 9%, transparent);
+}
+
+/* Le bouton qui supprime dans la boîte de confirmation. Rouge seulement là :
+   sur la ligne, il serait une alarme permanente au bord de chaque fiche. */
+.bouton-danger { color: var(--rouge); }
+
+/* --- La feuille des matières ---------------------------------------------
+ *
+ * Elle monte du bas sur un téléphone — là où est le pouce, et là où le
+ * sélecteur du système apparaissait avant elle — et se pose au milieu sur un
+ * écran large. Chaque matière porte sa teinte et son code de trois lettres :
+ * les mêmes que dans les archives et sur les puces de filtre, parce qu'une
+ * matière doit se reconnaître à la couleur avant d'être lue.
+ */
+.feuille {
+  border: 0;
+  padding: 0;
+  width: min(520px, 100vw);
+  max-width: 100vw;
+  max-height: 86vh;
+  margin: auto auto 0;
+  border-radius: 24px 24px 0 0;
+  background: var(--papier);
+  color: var(--encre);
+  overflow: hidden;
+}
+
+/* « display » UNIQUEMENT sur la feuille ouverte.
+ *
+ * Posé sur « .feuille » tout court, il écrase le « display: none » que le
+ * navigateur applique à un « dialog » fermé : la feuille restait alors dans la
+ * page, invisible mais cliquable, étalée par-dessus les six portes. Ouvrir les
+ * matières une fois, en choisir une, revenir — et la page perso ne répondait
+ * plus à rien. Le pointeur tombait sur une ligne de matière fantôme. */
+.feuille[open] {
+  display: flex;
+  flex-direction: column;
+}
+
+.feuille::backdrop { background: color-mix(in srgb, var(--encre) 52%, transparent); }
+
+.feuille[open] { animation: feuille-monte .26s cubic-bezier(.2, .7, .3, 1); }
+.feuille[open]::backdrop { animation: feuille-voile .26s ease; }
+
+@keyframes feuille-monte { from { transform: translateY(24px); opacity: 0; } }
+@keyframes feuille-voile { from { opacity: 0; } }
+
+.feuille-tete {
+  display: flex;
+  align-items: center;
+  gap: var(--e2);
+  padding: var(--e3) var(--e3) var(--e2);
+}
+
+.feuille-titre {
+  flex: 1;
+  margin: 0;
+  font-family: var(--titre);
+  font-size: 1.25rem;
+  font-weight: 600;
+}
+
+.feuille-fermer {
+  flex: 0 0 auto;
+  width: 36px;
+  height: 36px;
+  border-radius: 12px;
+  border: 0;
+  background: color-mix(in srgb, var(--encre) 6%, transparent);
+  color: var(--encre-douce);
+  font-size: .9rem;
+  line-height: 1;
+  cursor: pointer;
+}
+
+.feuille-fermer:hover { background: color-mix(in srgb, var(--encre) 11%, transparent); }
+
+/* Le défilement est ici, pas sur la feuille : la tête reste en place pendant
+   qu'on parcourt les douze. */
+.feuille-corps {
+  overflow-y: auto;
+  padding: 0 var(--e3) var(--e3);
+  -webkit-overflow-scrolling: touch;
+}
+
+.matieres-liste { display: grid; gap: 8px; }
+
+.matiere-choix {
+  display: flex;
+  align-items: center;
+  gap: var(--e2);
+  width: 100%;
+  padding: 11px 13px;
+  border: 0;
+  border-radius: 15px;
+  background-color: color-mix(in srgb, var(--t0) 62%, var(--carte));
+  color: var(--encre);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  transition: transform .15s cubic-bezier(.2, .7, .3, 1);
+}
+
+.matiere-choix[data-teinte="1"] { background-color: color-mix(in srgb, var(--t1) 62%, var(--carte)); }
+.matiere-choix[data-teinte="2"] { background-color: color-mix(in srgb, var(--t2) 62%, var(--carte)); }
+.matiere-choix[data-teinte="3"] { background-color: color-mix(in srgb, var(--t3) 62%, var(--carte)); }
+.matiere-choix[data-teinte="4"] { background-color: color-mix(in srgb, var(--t4) 62%, var(--carte)); }
+.matiere-choix[data-teinte="5"] { background-color: color-mix(in srgb, var(--t5) 62%, var(--carte)); }
+
+.matiere-choix:hover { transform: translateX(3px); }
+.matiere-choix:active { transform: scale(.99); }
+
+/* Trois lettres dans une pastille claire : c'est ce qu'on lit en premier, et
+   c'est la même pastille que dans les listes de fiches. */
+/* Largeur FIXE, pas un minimum : « PHILO » et « P-C » débordaient les 52 px
+   des autres, et les douze noms ne commençaient plus à la même abscisse. Une
+   colonne de noms qui ondule se lit comme une liste mal rangée. */
+.matiere-choix-code {
+  flex: 0 0 auto;
+  width: 58px;
+  padding: 7px 6px;
+  overflow: hidden;
+  border-radius: var(--rayon);
+  background: color-mix(in srgb, var(--carte) 78%, transparent);
+  /* Le bleu de l'accent dit « on peut agir ». Un code de matière n'est pas une
+     commande : il prend l'encre de sa matière, posée juste en dessous. */
+  color: var(--m0);
+  font-family: var(--utilitaire);
+  font-size: .68rem;
+  font-weight: 700;
+  letter-spacing: .02em;
+  text-align: center;
+}
+
+.matiere-choix-nom {
+  font-family: var(--titre);
+  font-weight: 600;
+  font-size: .98rem;
+  line-height: 1.2;
+}
+
+/* Sur un écran large, la feuille se pose au milieu et les douze tiennent en
+   deux colonnes : douze lignes dans une boîte centrée feraient une colonne
+   étroite au milieu du vide. */
+@media (min-width: 700px) {
+  .feuille {
+    margin: auto;
+    max-height: 80vh;
+    border-radius: var(--rayon-carte);
+    width: min(680px, calc(100vw - 48px));
+  }
+  .matieres-liste { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .feuille[open], .feuille[open]::backdrop { animation: none; }
+  .matiere-choix { transition: none; }
+  .matiere-choix:hover, .matiere-choix:active { transform: none; }
+}
+
+/* Ouvert, l'agenda est seul : on est venu poser une date, pas relire son
+   année. Sa porte reste — il faut pouvoir refermer — mais elle s'allonge en
+   barre : un carré posé au-dessus d'un calendrier pleine largeur ne va nulle
+   part. C'est l'attribut posé par le script qui commande, jamais la feuille de
+   style seule : sans lui, la page reste entière. */
+#ecran-espace[data-agenda="ouvert"] .tete-page,
+#ecran-espace[data-agenda="ouvert"] .echeance,
+#ecran-espace[data-agenda="ouvert"] .colonnes-espace,
+#ecran-espace[data-agenda="ouvert"] .mon-compte { display: none; }
+
+/* La CARCASSE, elle, reste : c'est par elle qu'on sort de l'agenda. Et elle
+   n'a plus rien à faire ici pour ça — elle vit hors des écrans, donc rien de ce
+   qui cache le contenu de la page ne l'atteint. C'était tout l'intérêt de l'en
+   sortir : l'élève enfermé dans le calendrier l'était parce que sa navigation
+   était rangée dans la page qu'on venait de vider. */
+
+/* L'invite sous le calendrier, quand aucun jour n'est choisi. */
+.agenda-invite {
+  margin: var(--e2) 0 0;
+  color: var(--encre-douce);
+  font-size: .9rem;
+}
+
+/* --- L'aperçu au survol d'une date -------------------------------------
+ *
+ * Une pastille sur une case dit qu'il se passe quelque chose ce jour-là, pas
+ * quoi. L'aperçu le dit sans rien ouvrir. Il ne prend jamais le pointeur :
+ * survoler ne doit pas empêcher de cliquer la case qui est dessous.
+ */
+.apercu-jour {
+  position: fixed;
+  z-index: 45;
+  max-width: min(280px, 82vw);
+  padding: 10px 13px;
+  border-radius: var(--rayon);
+  background: var(--carte);
+  border: 1px solid var(--trait);
+  box-shadow: var(--ombre-carte);
+  pointer-events: none;
+  opacity: 0;
+  transform: translateY(3px);
+  transition: opacity .16s ease, transform .16s ease;
+}
+
+.apercu-jour[data-vu="oui"] { opacity: 1; transform: none; }
+.apercu-jour[data-sens="bas"] { transform: translateY(-3px); }
+.apercu-jour[data-sens="bas"][data-vu="oui"] { transform: none; }
+
+.apercu-jour-combien {
+  margin: 0 0 6px;
+  font-family: var(--utilitaire);
+  font-size: .6rem;
+  letter-spacing: .09em;
+  text-transform: uppercase;
+  color: var(--accent);
+}
+
+.apercu-jour-ligne {
+  margin: 0;
+  display: flex;
+  flex-direction: column;
+  line-height: 1.35;
+}
+
+.apercu-jour-ligne + .apercu-jour-ligne {
+  margin-top: 7px;
+  padding-top: 7px;
+  border-top: 1px solid var(--trait);
+}
+
+.apercu-jour-ligne b { font-size: .88rem; font-weight: 700; }
+
+.apercu-jour-ligne span {
+  font-size: .8rem;
+  color: var(--encre-douce);
+  /* « Ce qui tombe » peut être long : deux lignes, puis on coupe. L'aperçu est
+     un aperçu — la fiche du jour dit tout. */
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+.apercu-jour-encore {
+  margin: 7px 0 0;
+  font-size: .78rem;
+  color: var(--encre-douce);
+  font-style: italic;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .apercu-jour { transition: none; }
+}
+
+/* --- La fiche du jour ----------------------------------------------------
+ *
+ * Elle vivait sous le calendrier : chaque clic sur un jour poussait la grille
+ * vers le haut, et la date qu'on venait de viser sautait sous le doigt. Elle
+ * est maintenant un tiroir sur le côté droit de la page — le calendrier ne
+ * bouge plus, et ce qu'on écrit reste à côté de ce qu'on a cliqué.
+ */
+.fiche-jour {
+  position: fixed;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  width: min(360px, 88vw);
+  z-index: 40;
+  display: flex;
+  flex-direction: column;
+  gap: var(--e2);
+  padding: var(--e4) var(--e3) var(--e3);
+  background: var(--carte);
+  border-left: 1px solid var(--trait);
+  box-shadow: -18px 0 44px -28px color-mix(in srgb, var(--encre) 55%, transparent);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  transform: translateX(100%);
+  transition: transform .34s cubic-bezier(.2, .7, .3, 1);
+}
+
+.fiche-jour[data-ouverte="oui"] { transform: none; }
+
+/* Le tiroir se pose SUR la page : sans place faite, il recouvrait samedi et
+   dimanche. Au-dessus de 900 px on décale le contenu de sa largeur ; en
+   dessous, il n'y a de toute façon pas la place de mettre les deux côte à côte
+   et il prend le bas de l'écran (voir plus bas). */
+@media (min-width: 900px) {
+  #ecran-espace[data-fiche="ouverte"] {
+    padding-right: 380px;
+    transition: padding-right .34s cubic-bezier(.2, .7, .3, 1);
+  }
+}
+
+.fiche-jour-tete {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--e2);
+}
+
+.fiche-jour-date {
+  flex: 1;
+  margin: 0;
+  font-family: var(--titre);
+  font-weight: 600;
+  font-size: 1.14rem;
+  line-height: 1.2;
+  /* « mercredi 5 août » sort de la base : c'est une date, pas un nom propre. */
+  text-transform: none;
+}
+
+.fiche-jour-fermer {
+  flex: 0 0 auto;
+  width: 36px;
+  height: 36px;
+  margin: -4px -4px 0 0;
+  border: 0;
+  border-radius: 50%;
+  background: none;
+  color: var(--encre-douce);
+  font-size: 1.5rem;
+  line-height: 1;
+  cursor: pointer;
+}
+
+.fiche-jour-fermer:hover { background: color-mix(in srgb, var(--encre) 8%, transparent); }
+
+/* Au téléphone, « à droite » n'existe pas : un tiroir de 88 vw recouvrait le
+   calendrier pour y montrer deux champs, et l'écran était blanc aux trois
+   quarts. La fiche vient donc du bas, haute de ce qu'elle contient — le mois
+   reste visible au-dessus, ce qui est tout l'intérêt d'avoir sorti le détail
+   de sous la grille. */
+@media (max-width: 899px) {
+  .fiche-jour {
+    top: auto;
+    left: 0;
+    right: 0;
+    width: auto;
+    max-height: 76vh;
+    border-left: 0;
+    border-top: 1px solid var(--trait);
+    border-radius: var(--rayon-carte) var(--rayon-carte) 0 0;
+    padding-bottom: max(var(--e3), env(safe-area-inset-bottom));
+    box-shadow: 0 -18px 44px -26px color-mix(in srgb, var(--encre) 55%, transparent);
+    transform: translateY(100%);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .fiche-jour { transition: none; }
+}
+
+/* Le dépli. La hauteur s'anime par la grille (0fr → 1fr) : pas de mesure en
+   JavaScript, donc rien à recalculer quand le mois change de nombre de
+   semaines. */
+.agenda-deplie {
+  display: grid;
+  grid-template-rows: 0fr;
+  /* La perspective se pose sur le PARENT, pas dans la transformation de
+     l'enfant : c'est ce qui donne une vraie fuite, et pas un aplatissement. */
+  perspective: 1100px;
+  perspective-origin: top center;
+  transition: grid-template-rows .62s cubic-bezier(.22, .9, .26, 1);
+}
+
+.agenda-deplie[data-ouvert="oui"] { grid-template-rows: 1fr; }
+
+/* Le panneau bascule vers l'avant en s'ouvrant, comme une page qu'on rabat.
+   L'origine est en haut : il pivote depuis la charnière, pas depuis son
+   milieu. C'est ce qui fait qu'on lit « du papier » et pas « une div ». */
+/* La couverture qui se rabat.
+ *
+ * Fermé, le panneau est vu par la tranche : rotateX(-92deg), charnière en
+ * haut. Il bascule vers le lecteur comme on ouvre un agenda posé à plat.
+ * Sept degrés, c'était un frémissement que personne ne voyait — le geste doit
+ * être franc pour se lire comme un geste. */
+.agenda-dedans {
+  position: relative;
+  overflow: hidden;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--e2);
+  transform-origin: top center;
+  transform: rotateX(-92deg);
+  transition: transform .62s cubic-bezier(.22, .9, .26, 1);
+}
+
+.agenda-deplie[data-ouvert="oui"] .agenda-dedans {
+  transform: rotateX(0deg);
+  padding-top: var(--e3);
+}
+
+/* L'ombre du pli : la page est dans l'ombre tant qu'elle est rabattue, et la
+   lumière la gagne à mesure qu'elle s'ouvre. Sans elle, la rotation se lit
+   comme un effet ; avec elle, comme du papier. */
+.agenda-dedans::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: linear-gradient(180deg,
+    color-mix(in srgb, var(--encre) 30%, transparent),
+    color-mix(in srgb, var(--encre) 6%, transparent) 45%,
+    transparent 75%);
+  opacity: 1;
+  transition: opacity .62s ease;
+}
+
+.agenda-deplie[data-ouvert="oui"] .agenda-dedans::after { opacity: 0; }
+
+/* La vague. Les jours n'arrivent pas ligne par ligne — ça, c'est un balayage
+   de machine — mais EN DIAGONALE depuis le lundi de la première semaine :
+   --i porte le rang diagonal (colonne + ligne), posé au dessin.
+
+   Elle ne joue qu'à l'ouverture et au changement de mois (data-anime). Sans
+   ce garde-fou elle rejouait à chaque clic sur une date, la grille étant
+   redessinée : la page tremblait sous le doigt de l'élève. */
+.agenda-deplie[data-anime="oui"] .jour {
+  animation: jour-arrive .42s cubic-bezier(.2, .82, .28, 1) backwards;
+  /* Décalée du temps que met la couverture à s'ouvrir : jouée dessous, la
+     vague se perdrait derrière le pli. */
+  animation-delay: calc(.34s + var(--i, 0) * 38ms);
+}
+
+@keyframes jour-arrive {
+  from { opacity: 0; transform: scale(.55) translateY(-10px); filter: blur(2px); }
+  60%  { opacity: 1; filter: blur(0); }
+  to   { opacity: 1; transform: none; filter: blur(0); }
+}
+
+/* Et une fois la grille posée, ce qui compte s'allume : les dates qui portent
+   un contrôle. C'est l'instant où l'œil arrive — autant qu'il tombe sur ce
+   pour quoi l'élève a ouvert son agenda, pas sur une grille uniforme.
+   Les dates passées ne clignotent pas : elles n'attendent plus rien. */
+.agenda-deplie[data-anime="oui"] .jour[data-occupe="oui"]:not([data-passe="oui"]) {
+  animation: jour-arrive .42s cubic-bezier(.2, .82, .28, 1) backwards,
+             jour-signale .5s ease-out calc(.34s + var(--i, 0) * 38ms + .42s) backwards;
+}
+
+@keyframes jour-signale {
+  from { box-shadow: 0 0 0 0 color-mix(in srgb, var(--accent) 55%, transparent); }
+  to   { box-shadow: 0 0 0 9px color-mix(in srgb, var(--accent) 0%, transparent); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .agenda-deplie, .agenda-dedans { transition: none; }
+  .agenda-dedans { transform: none; }
+  .agenda-dedans::after { display: none; }
+  .agenda-deplie[data-anime="oui"] .jour,
+  .agenda-deplie[data-anime="oui"] .jour[data-occupe="oui"]:not([data-passe="oui"]) {
+    animation: none;
+  }
+}
+
+/* Le cadre : les mois en tête, les jours de la semaine sur le côté, la grille
+   au milieu. C'est ce défilement commun qui garde les mois alignés sur leurs
+   colonnes — deux zones qui défilent séparément se décalent au premier geste. */
+.frise-cadre {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+
+.frise-cadre::-webkit-scrollbar { display: none; }
+
+.frise-mois {
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: 10px;
+  gap: 3px;
+  justify-content: start;
+  /* Décalée de la colonne des jours, pour tomber sur la grille. */
+  margin-left: 15px;
+  font-family: var(--utilitaire);
+  font-size: .52rem;
+  letter-spacing: .06em;
+  text-transform: uppercase;
+  color: color-mix(in srgb, var(--encre) 42%, transparent);
+}
+
+.frise-mois i { font-style: normal; overflow: hidden; white-space: nowrap; }
+
+.frise-corps { display: flex; gap: 5px; }
+
+/* Les initiales des jours, les sept. En n'en montrant qu'une sur deux, le
+   « M » visible se lisait mardi aussi bien que mercredi — la série entière est
+   la seule qui ne se prête pas à deux lectures. */
+.frise-semaine {
+  display: grid;
+  grid-template-rows: repeat(7, 10px);
+  gap: 3px;
+  width: 10px;
+  font-family: var(--utilitaire);
+  font-size: .48rem;
+  line-height: 10px;
+  text-align: center;
+  color: color-mix(in srgb, var(--encre) 34%, transparent);
+}
+
+.frise-semaine i { font-style: normal; }
 
 .frise {
   display: grid;
+  /* « span » dans un bouton : sans cette déclaration explicite, la grille
+     retombe en ligne et la frise se met à couler comme du texte. */
   grid-template-rows: repeat(7, 10px);
   grid-auto-flow: column;
   /* Sans largeur explicite, les colonnes s'étirent et la frise se disloque. */
   grid-auto-columns: 10px;
   justify-content: start;
   gap: 3px;
-  overflow-x: auto;
-  scrollbar-width: none;
 }
-
-.frise::-webkit-scrollbar { display: none; }
 
 .case-frise {
   width: 10px;
   height: 10px;
   border-radius: 2px;
   background: color-mix(in srgb, var(--encre) 8%, transparent);
+  transition: background .3s ease;
 }
 
-.case-frise[data-travaille="oui"] { background: color-mix(in srgb, var(--accent) 78%, transparent); }
+/* Un jour travaillé reste marqué, mais en arrière-plan : c'est l'activité, pas
+   l'information qu'on vient chercher. Deux marques de même force donneraient
+   une grille où l'échéance se perd dans le reste. */
+.case-frise[data-travaille="oui"] { background: color-mix(in srgb, var(--accent) 26%, transparent); }
+
+/* Un jour qui porte un contrôle : c'est CE qu'on doit voir d'un coup d'œil. La
+   teinte suit le nombre d'épreuves, comme dans l'agenda ouvert. */
+.case-frise[data-controle="oui"] { background: color-mix(in srgb, var(--accent) 72%, transparent); }
+.case-frise[data-controle="oui"][data-combien="2"] { background: color-mix(in srgb, var(--accent) 86%, transparent); }
+.case-frise[data-controle="oui"][data-combien="3"] { background: var(--accent); }
+
+/* Ce qui est déjà passé s'efface : la frise regarde devant. */
+.case-frise[data-passe="oui"] { opacity: .45; }
+
 .case-frise[data-aujourdhui="oui"] { box-shadow: 0 0 0 2px var(--carte), 0 0 0 3px var(--trait-fort); }
 
 /* Sans légende, personne ne devine que chaque colonne est une semaine. */
 .frise-legende {
-  font-family: var(--mono);
+  font-family: var(--utilitaire);
   font-size: .55rem;
   letter-spacing: .09em;
   text-transform: uppercase;
@@ -2684,55 +5039,243 @@ h1 {
   margin: 0;
 }
 
-/* --- La prochaine échéance ----------------------------------------------
+/* L'invitation à installer l'application. Discrète : elle vit en bas de la page
+   perso, là où on gère son compte, pas en travers du travail. */
+/* --- LE BANDEAU D'INSTALLATION --------------------------------------------
  *
- * Un objet à part, et pas une boîte dans la carte : c'est la question qu'on
- * se pose en ouvrant la page, elle mérite sa place.
+ * Il est au-dessus de tout, sur tous les écrans, et il revient tant que
+ * l'application n'est pas posée. L'ancienne invitation vivait au bas de la page
+ * de l'élève : il fallait faire défiler jusqu'en bas pour la trouver, et les
+ * premiers élèves ne l'ont jamais vue.
+ *
+ * Deux endroits où il se tait quand même : pendant un contrôle, parce qu'on ne
+ * distrait pas quelqu'un qui compose, et sous l'agenda ouvert, qui prend
+ * l'écran entier pour une seule chose.
  */
-.prochain {
+.bandeau-install {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--e2);
+  padding: calc(10px + env(safe-area-inset-top, 0px)) var(--e3) 10px;
+  background: var(--bandeau-fond);
+  color: var(--bandeau-encre);
+}
+
+/* Les boutons restent alignés sous le texte, jamais flottants à droite d'un
+   vide : repliés sur un téléphone, ils partaient à l'autre bout de la ligne. */
+.bandeau-install-corps {
+  flex: 1 1 auto;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px var(--e2);
+  min-width: 0;
+}
+
+/* On n'installe pas un outil qu'on n'a pas encore choisi : sur l'accueil et sur
+   l'écran de connexion, le bandeau passerait devant ce qu'on est venu lire.
+   Pendant un contrôle non plus — on ne distrait pas quelqu'un qui compose. Et
+   pas sous l'agenda ouvert, qui prend l'écran pour une seule chose. */
+:root[data-ecran="accueil"] .bandeau-install,
+:root[data-ecran="connexion"] .bandeau-install,
+:root[data-ecran="controle"] .bandeau-install,
+:root[data-agenda="ouvert"] .bandeau-install { display: none; }
+
+.bandeau-install-signe {
+  display: flex;
+  flex: 0 0 auto;
+  width: 26px;
+  height: 26px;
+  align-items: center;
+  justify-content: center;
+  border-radius: 8px;
+  background: rgba(255, 255, 255, .17);
+}
+
+.bandeau-install-signe svg { width: 17px; height: 17px; }
+
+.bandeau-install-mot {
+  flex: 1 1 210px;
+  margin: 0;
+  font-size: .82rem;
+  line-height: 1.35;
+}
+
+.bandeau-install-boutons {
   display: flex;
   align-items: center;
-  gap: var(--e3);
-  padding: var(--e3) var(--e4);
-  border-radius: var(--rayon-carte);
+  gap: 2px;
+  margin-left: auto;
+}
+
+.bandeau-install-mot b { font-weight: 650; }
+
+/* La raison passe à la ligne sous le titre : « pourquoi » n'est pas « quoi », et
+   les deux collés sur une ligne se lisaient comme une seule phrase trop longue. */
+.bandeau-install-raison { display: block; opacity: .82; }
+
+.bandeau-install-oui {
+  flex: 0 0 auto;
+  padding: 9px 15px;
+  border: 0;
+  border-radius: 999px;
+  background: var(--bandeau-bouton);
+  color: var(--bandeau-bouton-encre);
+  font: inherit;
+  font-size: .82rem;
+  font-weight: 650;
+  cursor: pointer;
+  /* Une cible de 44 px : mesurée sur un vrai téléphone, un bouton plus court se
+     rate une fois sur trois et l'élève croit que ça ne marche pas. */
+  min-height: 44px;
+}
+
+.bandeau-install-non {
+  flex: 0 0 auto;
+  padding: 9px 4px;
+  min-height: 44px;
+  border: 0;
+  background: none;
+  color: inherit;
+  opacity: .72;
+  font: inherit;
+  font-size: .78rem;
+  text-decoration: underline;
+  cursor: pointer;
+}
+
+/* --- LA MARCHE À SUIVRE ----------------------------------------------------
+ *
+ * Il n'y a pas une marche à suivre mais quatre — iPhone, Android, navigateur
+ * embarqué, ordinateur — et le script choisit. Les signes sont dessinés parce
+ * que sur iPhone le bouton « Partager » n'a pas de nom écrit : le décrire par
+ * son mot, c'est décrire une chose que l'élève ne verra jamais à l'écran.
+ */
+.guide-install {
+  position: fixed;
+  inset: 0;
+  z-index: 90;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  background: rgba(36, 30, 23, .5);
+  padding: var(--e3) 0 0;
+}
+
+.guide-install-feuille {
+  position: relative;
+  width: min(460px, 100%);
+  max-height: 88vh;
+  overflow-y: auto;
+  padding: var(--e4) var(--e3) calc(var(--e4) + env(safe-area-inset-bottom, 0px));
+  border-radius: 20px 20px 0 0;
   background: var(--carte);
-  box-shadow: var(--ombre-carte);
-  border-left: 5px solid var(--accent);
-  font-size: .92rem;
+  color: var(--encre);
+}
+
+@media (min-width: 620px) {
+  .guide-install { align-items: center; padding: var(--e3); }
+  .guide-install-feuille { border-radius: 20px; }
+}
+
+.guide-install-fermer {
+  position: absolute;
+  top: 10px;
+  right: 10px;
+  width: 44px;
+  height: 44px;
+  border: 0;
+  border-radius: 50%;
+  background: none;
+  color: var(--encre-douce);
+  font-size: 1.05rem;
+  cursor: pointer;
+}
+
+.guide-install-titre {
+  margin: 0 40px var(--e2) 0;
+  font-size: 1.12rem;
+  line-height: 1.3;
+}
+
+.guide-install-chapo {
+  margin: 0 0 var(--e3);
+  font-size: .9rem;
+  line-height: 1.5;
   color: var(--encre-douce);
 }
 
-.prochain[data-urgence="moyenne"] { border-left-color: var(--partiel); }
-.prochain[data-urgence="haute"] { border-left-color: var(--rouge); }
-.prochain[data-urgence="aucune"] { border-left-color: var(--trait-fort); }
-
-.prochain-compte {
-  flex: 0 0 auto;
-  font-family: var(--titre);
-  font-weight: 600;
-  font-size: 1.9rem;
-  line-height: 1;
-  font-variant-numeric: tabular-nums;
-  color: var(--accent);
+.guide-install-marches {
+  display: grid;
+  gap: var(--e2);
+  margin: 0 0 var(--e3);
+  padding: 0;
+  list-style: none;
+  counter-reset: marche;
 }
 
-.prochain[data-urgence="moyenne"] .prochain-compte { color: var(--partiel); }
-.prochain[data-urgence="haute"] .prochain-compte { color: var(--rouge); }
+.guide-install-marches li {
+  display: flex;
+  align-items: center;
+  gap: var(--e2);
+  padding: var(--e2);
+  border: 1px solid var(--trait);
+  border-radius: var(--rayon);
+  background: var(--papier);
+  font-size: .92rem;
+  line-height: 1.45;
+}
 
-.prochain > div { flex: 1; min-width: 0; }
-.prochain-matiere { font-weight: 700; color: var(--encre); margin: 0; font-size: 1rem; }
-.prochain-quand { font-size: .8rem; margin: 2px 0 0; }
-
-.prochain-aller {
+/* Le numéro de la marche, avant tout le reste : trois gestes dans l'ordre, et
+   l'élève doit pouvoir retrouver où il en est en revenant à l'écran. */
+.guide-install-marches li::before {
+  counter-increment: marche;
+  content: counter(marche);
   flex: 0 0 auto;
-  border: 0;
+  width: 24px;
+  height: 24px;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
   background: var(--accent);
   color: var(--sur-accent);
-  border-radius: 999px;
-  padding: 9px 16px;
-  min-height: 40px;
-  font-size: .84rem;
+  font-size: .78rem;
   font-weight: 700;
+}
+
+.marche-signe {
+  flex: 0 0 auto;
+  display: grid;
+  place-items: center;
+  width: 38px;
+  height: 38px;
+  border-radius: 10px;
+  background: var(--stylo-eleve-doux);
+  color: var(--stylo-eleve);
+}
+
+.marche-signe svg { width: 22px; height: 22px; }
+.marche-mot { flex: 1 1 auto; }
+
+.guide-install-action {
+  width: 100%;
+  min-height: 48px;
+  padding: 12px 18px;
+  border: 0;
+  border-radius: var(--rayon);
+  background: var(--accent);
+  color: var(--sur-accent);
+  font: inherit;
+  font-size: .95rem;
+  font-weight: 650;
+  cursor: pointer;
+}
+
+.guide-install-note {
+  margin: var(--e3) 0 0;
+  font-size: .82rem;
+  line-height: 1.5;
+  color: var(--encre-douce);
 }
 
 /* --- Le tableau de bord --------------------------------------------------
@@ -2747,7 +5290,7 @@ h1 {
 .pan-tete { display: flex; align-items: baseline; justify-content: space-between; gap: var(--e2); }
 
 .pan-titre {
-  font-family: var(--mono);
+  font-family: var(--utilitaire);
   font-size: .66rem;
   letter-spacing: .14em;
   text-transform: uppercase;
@@ -2793,7 +5336,7 @@ h1 {
 .pan-tete-pliante .pan-titre { flex: 1; }
 
 .pan-compte {
-  font-family: var(--mono);
+  font-family: var(--utilitaire);
   font-size: .62rem;
   padding: 2px 7px;
   border-radius: 999px;
@@ -2816,123 +5359,26 @@ h1 {
 
 /* --- L'étagère ------------------------------------------------------------ */
 
-.etagere {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
-  gap: var(--e2);
-}
-
-/* Une tuile de matière : sa couleur, son code, ce qu'elle contient, et
-   l'échéance si elle en a une. C'est l'objet qu'on collectionne au fil de
-   l'année, et celui qu'on ouvre pour travailler. */
-.tuile-matiere {
-  position: relative;
-  display: grid;
-  grid-template-columns: auto 1fr;
-  grid-template-areas:
-    "code echeance"
-    "nom  nom"
-    "chiffres chiffres"
-    "revoir revoir";
-  align-content: start;
-  gap: 6px var(--e2);
-  text-align: left;
-  padding: var(--e3);
-  min-height: 132px;
-  border: 0;
-  border-radius: var(--rayon-carte);
-  background: var(--t0);
-  color: var(--encre);
-  box-shadow: var(--ombre-carte);
-  transition: transform .16s cubic-bezier(.2, .7, .3, 1), box-shadow .2s ease;
-}
-
-.tuile-matiere[data-teinte="1"] { background: var(--t1); }
-.tuile-matiere[data-teinte="2"] { background: var(--t2); }
-.tuile-matiere[data-teinte="3"] { background: var(--t3); }
-.tuile-matiere[data-teinte="4"] { background: var(--t4); }
-.tuile-matiere[data-teinte="5"] { background: var(--t5); }
-
-.tuile-matiere:active { transform: scale(.975); }
-
-.tuile-code {
-  grid-area: code;
-  font-family: var(--mono);
-  font-size: .6rem;
-  letter-spacing: .1em;
-  padding: 4px 8px;
-  border-radius: 7px;
-  background: color-mix(in srgb, var(--carte) 68%, transparent);
-  color: color-mix(in srgb, var(--encre) 70%, transparent);
-  justify-self: start;
-}
-
-.tuile-nom {
-  grid-area: nom;
-  font-family: var(--titre);
-  font-weight: 600;
-  font-size: 1.08rem;
-  line-height: 1.15;
-  letter-spacing: -.015em;
-  margin-top: 2px;
-}
-
-.tuile-chiffres {
-  grid-area: chiffres;
-  font-size: .74rem;
-  color: color-mix(in srgb, var(--encre) 58%, transparent);
-}
-
-.tuile-echeance {
-  grid-area: echeance;
-  justify-self: end;
-  font-family: var(--mono);
-  font-size: .66rem;
-  font-variant-numeric: tabular-nums;
-  padding: 4px 8px;
-  border-radius: 999px;
-  background: color-mix(in srgb, var(--carte) 68%, transparent);
-  color: var(--accent);
-}
-
-.tuile-echeance[data-urgence="moyenne"] { color: var(--partiel); }
-.tuile-echeance[data-urgence="haute"] { background: var(--rouge); color: var(--papier); }
-
-.tuile-revoir {
-  grid-area: revoir;
-  justify-self: start;
-  font-family: var(--mono);
-  font-size: .6rem;
-  letter-spacing: .06em;
-  text-transform: uppercase;
-  color: color-mix(in srgb, var(--encre) 55%, transparent);
-  margin-top: 2px;
-}
-
-/* Cinq tuiles rouges sur six, c'est du bruit : le compte reste en gris, et un
-   point rouge signale simplement qu'une notion y est déjà revenue. */
-.tuile-revoir { display: flex; align-items: center; gap: 5px; }
-.tuile-revoir i {
-  width: 6px;
-  height: 6px;
-  border-radius: 50%;
-  background: var(--rouge);
-  flex: 0 0 auto;
-}
-
-/* --- La vue d'une matière ------------------------------------------------ */
-
 .ecran-matiere { display: flex; flex-direction: column; gap: var(--e4); }
 
 .retour {
   align-self: flex-start;
   border: 0;
   background: none;
-  padding: 6px 0;
+  padding: 6px 10px 6px 0;
   min-height: 40px;
   font-size: .86rem;
   font-weight: 700;
   color: var(--encre-douce);
+  cursor: pointer;
+  transition: color .16s ease, transform .16s cubic-bezier(.2, .7, .3, 1);
+}
+
+.retour:hover { color: var(--encre); transform: translateX(-3px); }
+
+@media (prefers-reduced-motion: reduce) {
+  #scene, .retour { transition: none; }
+  .retour:hover { transform: none; }
 }
 
 .matiere-tete {
@@ -2950,17 +5396,39 @@ h1 {
 .matiere-tete[data-teinte="3"] { background: var(--t3); }
 .matiere-tete[data-teinte="4"] { background: var(--t4); }
 .matiere-tete[data-teinte="5"] { background: var(--t5); }
-.matiere-tete[data-tout="oui"] { background: var(--carte); }
+
+/* Chaque code porte l'encre de sa matière : c'est elle qui dit laquelle,
+   maintenant que le fond est le même lavis pour toutes. */
+.matiere-choix[data-teinte="1"] .matiere-choix-code { color: var(--m1); }
+.matiere-choix[data-teinte="2"] .matiere-choix-code { color: var(--m2); }
+.matiere-choix[data-teinte="3"] .matiere-choix-code { color: var(--m3); }
+.matiere-choix[data-teinte="4"] .matiere-choix-code { color: var(--m4); }
+.matiere-choix[data-teinte="5"] .matiere-choix-code { color: var(--m5); }
+.matiere-tete[data-teinte="1"] .matiere-code { color: var(--m1); }
+.matiere-tete[data-teinte="2"] .matiere-code { color: var(--m2); }
+.matiere-tete[data-teinte="3"] .matiere-code { color: var(--m3); }
+.matiere-tete[data-teinte="4"] .matiere-code { color: var(--m4); }
+.matiere-tete[data-teinte="5"] .matiere-code { color: var(--m5); }
+
+/* « Tout ton travail » n'a ni code ni chiffres à porter : la carte n'entourait
+   qu'une ligne de titre, et mangeait le tiers d'un écran de téléphone avant la
+   première fiche. Dans une matière, en revanche, elle porte la couleur, le code
+   et l'échéance — elle a de quoi être une carte. */
+.matiere-tete[data-tout="oui"] {
+  background: none;
+  box-shadow: none;
+  padding: 0;
+}
 
 .matiere-code {
   flex: 0 0 auto;
   min-width: 54px;
   height: 50px;
   padding: 0 10px;
-  border-radius: 14px;
+  border-radius: var(--rayon-carte);
   display: grid;
   place-items: center;
-  font-family: var(--mono);
+  font-family: var(--utilitaire);
   font-size: .68rem;
   letter-spacing: .06em;
   background: color-mix(in srgb, var(--carte) 70%, transparent);
@@ -2983,11 +5451,6 @@ h1 {
 }
 
 @media (hover: hover) and (pointer: fine) {
-  .tuile-matiere:hover {
-    transform: translateY(-3px);
-    box-shadow: 0 2px 4px color-mix(in srgb, var(--encre) 9%, transparent),
-                0 24px 46px -22px color-mix(in srgb, var(--encre) 40%, transparent);
-  }
   .pan-lien:hover, .retour:hover { color: var(--encre); }
 }
 
@@ -3028,7 +5491,7 @@ h1 {
 }
 
 .jours-semaine {
-  font-family: var(--mono);
+  font-family: var(--utilitaire);
   font-size: .6rem;
   letter-spacing: .08em;
   color: var(--encre-douce);
@@ -3083,7 +5546,7 @@ h1 {
 .jour-detail { display: flex; flex-direction: column; gap: 6px; margin-top: var(--e2); }
 
 .jour-detail-titre {
-  font-family: var(--mono);
+  font-family: var(--utilitaire);
   font-size: .64rem;
   letter-spacing: .1em;
   text-transform: uppercase;
@@ -3117,21 +5580,182 @@ h1 {
   font-weight: 700;
 }
 
-.rendez-vous-retirer {
-  flex: 0 0 auto;
-  width: 32px;
-  height: 32px;
-  min-height: 0;
-  padding: 0;
+/* « Modifier », sous ce qui tombe.
+ *
+ * C'était une croix de 32 px sans étiquette, posée à côté de la croix qui
+ * referme la fiche : deux signes identiques, l'un qui ferme une feuille et
+ * l'autre qui efface un contrôle pour de bon. Personne ne l'a trouvée. Un mot
+ * la remplace, souligné comme un lien, à la hauteur d'un doigt (44 px avec sa
+ * zone de touche) — et il ouvre le formulaire, où supprimer se lit en toutes
+ * lettres à côté de « décaler ». */
+.rendez-vous-changer {
+  /* La zone de touche fait 44 px de haut — le minimum pour un doigt — sans
+     que le texte s'éloigne pour autant : le rembourrage est repris en marge
+     négative, donc la ligne reste aussi compacte qu'avant. Mesuré : 27 px
+     avant cette correction, ce qui était exactement le défaut qu'on répare. */
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  margin: -6px -10px 0;
+  padding: 0 10px;
   border: 0;
-  border-radius: 50%;
   background: none;
-  color: var(--encre-douce);
-  font-size: 1.1rem;
-  line-height: 1;
+  color: var(--accent);
+  font: inherit;
+  font-size: .78rem;
+  font-weight: 700;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  cursor: pointer;
 }
 
-.ajout-rv { display: flex; gap: 6px; margin-top: 2px; }
+/* Modifier, c'est déjà s'occuper d'un contrôle en particulier : le formulaire
+   se détache du reste de la fiche pour qu'on voie qu'il ne parle que de lui. */
+.ajout-rv[data-modifie] {
+  border: 1px solid var(--accent);
+  border-radius: var(--rayon);
+  padding: 14px;
+}
+
+/* « Ou relier un cours déjà photographié ».
+ *
+ * Sous le bouton qui ajoute, et séparé par un trait : c'est une SECONDE voie
+ * vers le même but, pas une option du formulaire au-dessus. Un élève qui a déjà
+ * le cours n'a rien à saisir — ni matière, ni ce qui tombe : tout est dans son
+ * classeur, il désigne lequel. */
+.relier {
+  margin: var(--e3) 0 0;
+  padding: var(--e3) 0 0;
+  border-top: 1px solid var(--trait);
+}
+
+.relier:empty { display: none; }
+
+.relier-titre {
+  margin: 0 0 var(--e2);
+  font-family: var(--utilitaire);
+  font-size: .72rem;
+  letter-spacing: .06em;
+  text-transform: uppercase;
+  color: var(--encre-douce);
+}
+
+.relier-valider {
+  display: block;
+  width: 100%;
+  margin: var(--e2) 0 0;
+  padding: 12px;
+  border: 1px solid var(--accent);
+  border-radius: var(--rayon);
+  background: none;
+  color: var(--accent);
+  font: inherit;
+  font-weight: 700;
+  font-size: .9rem;
+  cursor: pointer;
+}
+
+/* Ce que le contrôle EST, quand il vient d'un cours : rappelé, pas modifiable.
+   Sa matière appartient au classeur — la changer d'ici reclasserait tout un
+   cours depuis un calendrier. */
+.ajout-rv-quoi {
+  margin: 0 0 var(--e2);
+  font-size: .88rem;
+  font-weight: 700;
+}
+
+.ajout-rv-aide { margin: 6px 0 0; }
+
+.ajout-rv-effacer {
+  display: block;
+  width: 100%;
+  margin: var(--e2) 0 0;
+  padding: 11px;
+  border: 1px solid var(--rouge);
+  border-radius: var(--rayon);
+  background: none;
+  color: var(--rouge);
+  font: inherit;
+  font-weight: 700;
+  font-size: .85rem;
+  cursor: pointer;
+}
+
+.ajout-rv-renoncer {
+  display: block;
+  width: 100%;
+  margin: var(--e1) 0 0;
+  padding: 9px;
+  border: 0;
+  background: none;
+  color: var(--encre-douce);
+  font: inherit;
+  font-size: .82rem;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  cursor: pointer;
+}
+
+/* Dans la fiche, le formulaire a la place de se déplier : un titre, deux
+   champs étiquetés, un bouton pleine largeur. */
+.ajout-rv {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin-top: var(--e2);
+  padding-top: var(--e2);
+  border-top: 1px solid var(--trait);
+}
+
+.ajout-rv-titre {
+  font-family: var(--utilitaire);
+  font-size: .62rem;
+  letter-spacing: .1em;
+  text-transform: uppercase;
+  color: var(--encre-douce);
+  margin: 0 0 2px;
+}
+
+.ajout-rv label {
+  font-size: .82rem;
+  color: var(--encre-douce);
+  margin-top: 4px;
+}
+
+.ajout-rv .ajout-rv-valider { margin-top: 2px; }
+
+/* Un lien, pas un second bouton : photographier le cours est le prolongement
+   de « ce qui tombe », pas une action concurrente de « Ajouter ». */
+.ajout-rv-photos {
+  align-self: flex-start;
+  margin-top: 8px;
+  padding: 0;
+  border: 0;
+  background: none;
+  font: inherit;
+  font-size: .86rem;
+  color: var(--accent);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  cursor: pointer;
+  /* Une cible au pouce, sans la faire ressembler à un bouton. */
+  min-height: 40px;
+  text-align: left;
+}
+
+.ajout-rv-photos::before { content: "＋ "; text-decoration: none; }
+.ajout-rv-photos:hover { color: var(--encre); }
+
+/* Dans la fiche, le détail commence en haut : c'est l'en-tête qui porte la
+   date, il n'y a rien à décaler. Et quand le jour est vide, le formulaire est
+   seul — son filet de séparation ne sépare alors de rien. */
+.fiche-jour .jour-detail { margin-top: 0; }
+
+.fiche-jour .jour-detail > .ajout-rv:first-child {
+  margin-top: 0;
+  padding-top: 0;
+  border-top: 0;
+}
 
 .ajout-rv select {
   flex: 1;
@@ -3190,7 +5814,7 @@ h1 {
 
 .revient-fois {
   flex: 0 0 auto;
-  font-family: var(--mono);
+  font-family: var(--utilitaire);
   font-size: .64rem;
   letter-spacing: .06em;
   text-transform: uppercase;
@@ -3206,16 +5830,65 @@ h1 {
 
 .revient-corps { padding: 0 12px 12px; }
 
-.revient-matiere {
-  font-family: var(--mono);
+.revient-pourquoi { font-size: .88rem; color: var(--encre-douce); margin: 7px 0 0; }
+
+/* Ce qu'il y a déjà à relire sur cette notion.
+ *
+ * Des cartes plutôt que des liens en ligne : chacune porte deux informations
+ * de rang différent — ce qu'on va lire, et dans quelle fiche — et une ligne de
+ * texte souligné ne sait pas les tenir sans les mettre au même niveau.
+ */
+.revient-fiches {
+  margin-top: 10px;
+  padding-top: 10px;
+  border-top: 1px solid var(--trait);
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.revient-intro {
+  font-family: var(--utilitaire);
   font-size: .6rem;
   letter-spacing: .1em;
   text-transform: uppercase;
   color: var(--encre-douce);
-  margin: 0;
+  margin: 0 0 2px;
 }
 
-.revient-pourquoi { font-size: .88rem; color: var(--encre-douce); margin: 7px 0 0; }
+.revient-fiche {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 2px;
+  width: 100%;
+  text-align: left;
+  padding: 9px 11px;
+  min-height: 44px;
+  border: 1px solid var(--trait);
+  border-radius: 10px;
+  background: var(--carte);
+  cursor: pointer;
+}
+
+/* La fiche qui traite vraiment la notion se distingue de celle du chapitre :
+   un filet de surligneur, pas une couleur de plus. */
+.revient-fiche[data-precise="oui"] { border-left: 3px solid var(--accent); }
+
+.revient-fiche:hover { background: var(--accent-doux); }
+
+.revient-fiche-titre {
+  font-weight: 700;
+  font-size: .88rem;
+  color: var(--encre);
+}
+
+.revient-fiche-ou {
+  font-family: var(--utilitaire);
+  font-size: .62rem;
+  letter-spacing: .04em;
+  color: var(--encre-douce);
+}
 
 .revient-action {
   margin-top: 10px;
@@ -3253,14 +5926,14 @@ h1 {
   top: 0;
   bottom: 0;
   width: 7px;
-  background: var(--t0);
+  background: var(--m0);
 }
 
-.groupe[data-teinte="1"]::before { background: var(--t1); }
-.groupe[data-teinte="2"]::before { background: var(--t2); }
-.groupe[data-teinte="3"]::before { background: var(--t3); }
-.groupe[data-teinte="4"]::before { background: var(--t4); }
-.groupe[data-teinte="5"]::before { background: var(--t5); }
+.groupe[data-teinte="1"]::before { background: var(--m1); }
+.groupe[data-teinte="2"]::before { background: var(--m2); }
+.groupe[data-teinte="3"]::before { background: var(--m3); }
+.groupe[data-teinte="4"]::before { background: var(--m4); }
+.groupe[data-teinte="5"]::before { background: var(--m5); }
 
 .groupe-tete {
   display: flex;
@@ -3277,7 +5950,7 @@ h1 {
 .groupe-nom {
   flex: 1;
   min-width: 0;
-  font-family: var(--mono);
+  font-family: var(--utilitaire);
   font-size: .68rem;
   letter-spacing: .1em;
   text-transform: uppercase;
@@ -3286,7 +5959,7 @@ h1 {
 
 .groupe-compte {
   flex: 0 0 auto;
-  font-family: var(--mono);
+  font-family: var(--utilitaire);
   font-size: .64rem;
   padding: 2px 7px;
   border-radius: 999px;
@@ -3326,10 +5999,13 @@ h1 {
 
 .recherche {
   width: 100%;
-  min-height: 42px;
-  padding: 9px 16px;
+  min-height: 46px;
+  padding: 11px 16px;
   font-family: var(--texte);
-  font-size: .9rem;
+  /* 16 px, comme tout champ de saisie : en dessous, iOS zoome à la mise au
+     point. Un élève qui tape trois lettres se retrouvait avec une page agrandie
+     qu'il devait repincer pour lire son résultat. */
+  font-size: 1rem;
   color: var(--encre);
   background: color-mix(in srgb, var(--encre) 4%, transparent);
   border: 0;
@@ -3340,6 +6016,72 @@ h1 {
 
 .recherche::placeholder { color: color-mix(in srgb, var(--encre) 42%, transparent); }
 .recherche::-webkit-search-cancel-button { -webkit-appearance: none; }
+
+/* --- La bascule entre les deux archives ----------------------------------
+ *
+ * Deux moitiés égales, et une seule allumée. Le compte est là pour qu'on sache
+ * ce qu'on trouvera de l'autre côté avant d'y aller — un onglet vide qu'on
+ * découvre après avoir cliqué est un aller-retour pour rien.
+ */
+/* Le bloc des commandes : chercher, la matière, l'onglet. Serrés, parce que
+   c'est une seule question posée en trois temps — et détachés de la liste,
+   qui est la réponse. */
+.trouver { display: flex; flex-direction: column; gap: var(--e2); }
+
+.bascule {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 4px;
+  padding: 4px;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--encre) 5%, transparent);
+}
+
+.bascule-cote {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  min-height: 40px;
+  padding: 8px 10px;
+  border: 0;
+  border-radius: 999px;
+  background: none;
+  font-family: inherit;
+  font-size: .82rem;
+  font-weight: 700;
+  color: color-mix(in srgb, var(--encre) 58%, transparent);
+  cursor: pointer;
+  transition: background .18s ease, color .18s ease;
+}
+
+/* Trois choix pour l'apparence, deux pour les archives : même objet, même
+   grammaire. Le libellé actif est dit par « aria-selected » dans un jeu
+   d'onglets et par « aria-checked » dans un choix unique — les deux se peignent
+   pareil. */
+/* L'ombre portée suffit sur fond clair, où la pastille est blanche sur gris.
+   En sombre elle ne se voit plus — une carte sombre sur un rail sombre — et le
+   côté allumé ne tenait plus qu'à la couleur du texte. L'anneau, lui, se voit
+   dans les deux. */
+.bascule-cote[aria-selected="true"],
+.bascule-cote[aria-checked="true"] {
+  background: var(--carte);
+  color: var(--encre);
+  box-shadow: 0 1px 3px rgba(0, 0, 0, .08),
+              inset 0 0 0 1px color-mix(in srgb, var(--encre) 12%, transparent);
+}
+
+.bascule-compte {
+  font-family: var(--utilitaire);
+  font-size: .64rem;
+  font-weight: 400;
+  font-variant-numeric: tabular-nums;
+  opacity: .6;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .bascule-cote { transition: none; }
+}
 
 .filtres {
   display: flex;
@@ -3359,8 +6101,8 @@ h1 {
   display: flex;
   align-items: center;
   gap: 6px;
-  border: 0;
-  border-radius: 999px;
+  border: 1px solid transparent;
+  border-radius: var(--rayon);
   background: color-mix(in srgb, var(--encre) 5%, transparent);
   color: color-mix(in srgb, var(--encre) 62%, transparent);
   padding: 7px 13px;
@@ -3372,26 +6114,41 @@ h1 {
 }
 
 .puce-compte {
-  font-family: var(--mono);
+  font-family: var(--utilitaire);
   font-size: .6rem;
   font-weight: 400;
   font-variant-numeric: tabular-nums;
   opacity: .65;
 }
 
-/* Une puce active porte la couleur de sa matière — la même que la pastille des
-   lignes qu'elle laisse passer. */
-.puce[aria-pressed="true"] { color: var(--encre); background: var(--t0); }
-.puce[aria-pressed="true"][data-teinte="1"] { background: var(--t1); }
-.puce[aria-pressed="true"][data-teinte="2"] { background: var(--t2); }
-.puce[aria-pressed="true"][data-teinte="3"] { background: var(--t3); }
-.puce[aria-pressed="true"][data-teinte="4"] { background: var(--t4); }
-.puce[aria-pressed="true"][data-teinte="5"] { background: var(--t5); }
+/* Une puce choisie porte l'encre de sa matière et un filet — la même encre que
+   la pastille des lignes qu'elle laisse passer. Le fond seul ne suffisait plus
+   depuis qu'il est un lavis : « choisie » et « pas choisie » se ressemblaient. */
+.puce[aria-pressed="true"] {
+  color: var(--m0);
+  background: var(--t0);
+  border-color: color-mix(in srgb, var(--m0) 40%, transparent);
+}
+.puce[aria-pressed="true"][data-teinte="1"] {
+  background: var(--t1); color: var(--m1); border-color: color-mix(in srgb, var(--m1) 40%, transparent);
+}
+.puce[aria-pressed="true"][data-teinte="2"] {
+  background: var(--t2); color: var(--m2); border-color: color-mix(in srgb, var(--m2) 40%, transparent);
+}
+.puce[aria-pressed="true"][data-teinte="3"] {
+  background: var(--t3); color: var(--m3); border-color: color-mix(in srgb, var(--m3) 40%, transparent);
+}
+.puce[aria-pressed="true"][data-teinte="4"] {
+  background: var(--t4); color: var(--m4); border-color: color-mix(in srgb, var(--m4) 40%, transparent);
+}
+.puce[aria-pressed="true"][data-teinte="5"] {
+  background: var(--t5); color: var(--m5); border-color: color-mix(in srgb, var(--m5) 40%, transparent);
+}
 
 .archive-liste { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 5px; }
 
 .archive-mois {
-  font-family: var(--mono);
+  font-family: var(--utilitaire);
   font-size: .58rem;
   letter-spacing: .14em;
   text-transform: uppercase;
@@ -3400,6 +6157,10 @@ h1 {
 }
 
 .archive-mois:first-child { margin-top: 0; }
+
+/* La ligne et son bouton de suppression, en rangée. */
+.archive-ligne { display: flex; align-items: stretch; gap: 4px; }
+.archive-ligne > .ligne-archive { flex: 1 1 auto; min-width: 0; }
 
 .ligne-archive {
   display: flex;
@@ -3431,10 +6192,10 @@ h1 {
   font-variant-numeric: tabular-nums;
   height: 42px;
   padding: 0 7px;
-  border-radius: 11px;
+  border-radius: var(--rayon);
   display: grid;
   place-items: center;
-  font-family: var(--mono);
+  font-family: var(--utilitaire);
   font-size: .62rem;
   letter-spacing: .04em;
   font-weight: 500;
@@ -3450,11 +6211,11 @@ h1 {
   letter-spacing: -.02em;
 }
 
-.ligne-archive[data-teinte="1"] .ligne-archive-pastille { background: var(--t1); }
-.ligne-archive[data-teinte="2"] .ligne-archive-pastille { background: var(--t2); }
-.ligne-archive[data-teinte="3"] .ligne-archive-pastille { background: var(--t3); }
-.ligne-archive[data-teinte="4"] .ligne-archive-pastille { background: var(--t4); }
-.ligne-archive[data-teinte="5"] .ligne-archive-pastille { background: var(--t5); }
+.ligne-archive[data-teinte="1"] .ligne-archive-pastille { background: var(--t1); color: var(--m1); }
+.ligne-archive[data-teinte="2"] .ligne-archive-pastille { background: var(--t2); color: var(--m2); }
+.ligne-archive[data-teinte="3"] .ligne-archive-pastille { background: var(--t3); color: var(--m3); }
+.ligne-archive[data-teinte="4"] .ligne-archive-pastille { background: var(--t4); color: var(--m4); }
+.ligne-archive[data-teinte="5"] .ligne-archive-pastille { background: var(--t5); color: var(--m5); }
 
 .ligne-archive-corps { display: flex; flex-direction: column; gap: 2px; min-width: 0; flex: 1; }
 
@@ -3471,7 +6232,7 @@ h1 {
 }
 
 .ligne-archive-bas {
-  font-family: var(--mono);
+  font-family: var(--utilitaire);
   font-size: .6rem;
   letter-spacing: .07em;
   text-transform: uppercase;
@@ -3507,12 +6268,12 @@ h1 {
  */
 
 /* liste-eclairables */
-.copie, .case-carrefour, .argument, .chapitres li, .carte-fiche, .tuile,
+.copie, .argument, .chapitres li, .carte-fiche, .tuile,
 .carte-correction, .fragiles, .document, .rappel, .lien-reprise, .zone-photos {
   position: relative;
 }
 
-.copie::after, .case-carrefour::after, .argument::after, .chapitres li::after,
+.copie::after, .argument::after, .chapitres li::after,
 .carte-fiche::after, .tuile::after, .carte-correction::after, .fragiles::after,
 .document::after, .rappel::after, .lien-reprise::after, .zone-photos::after {
   content: "";
@@ -3529,7 +6290,7 @@ h1 {
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .copie::after, .case-carrefour::after, .argument::after, .chapitres li::after,
+  .copie::after, .argument::after, .chapitres li::after,
   .carte-fiche::after, .tuile::after, .carte-correction::after, .fragiles::after,
   .document::after, .rappel::after, .lien-reprise::after, .zone-photos::after {
     display: none;
@@ -3595,13 +6356,13 @@ h1 {
     transform: translateY(-1px);
   }
 
-  .secondaire:hover, .case-carrefour:hover, .argument:hover {
+  .secondaire:hover, .argument:hover {
     transform: translateY(-2px);
     box-shadow: 0 2px 4px color-mix(in srgb, var(--encre) 9%, transparent),
                 0 22px 44px -22px color-mix(in srgb, var(--encre) 38%, transparent);
   }
 
-  .case-carrefour, .argument {
+  .argument {
     transition: transform .18s ease, box-shadow .18s ease;
   }
 
@@ -3623,7 +6384,7 @@ h1 {
                 0 36px 70px -34px color-mix(in srgb, var(--encre) 50%, transparent);
   }
 
-  .copie:hover::after, .case-carrefour:hover::after, .argument:hover::after,
+  .copie:hover::after, .argument:hover::after,
   .chapitres li:hover::after, .carte-fiche:hover::after, .tuile:hover::after,
   .carte-correction:hover::after, .fragiles:hover::after, .document:hover::after,
   .rappel:hover::after, .lien-reprise:hover::after, .zone-photos:hover::after {
@@ -3679,14 +6440,14 @@ h1 {
  * L'équivalent tactile, c'est l'appui : tout ce qu'on peut toucher doit
  * répondre sous le doigt, sinon l'interface paraît morte là où elle compte.
  */
-.case-carrefour:active, .argument:active, .chapitres li:active { transform: scale(.985); }
+.argument:active, .chapitres li:active { transform: scale(.985); }
 .provenance:active { transform: scale(.97); }
 .vignettes li:active { transform: scale(.97); }
 .deroule li:active .deroule-numero { transform: scale(.92); }
 .bouton-marque:active, .reveler:active { transform: scale(.96); }
 
 .provenance, .bouton-marque, .reveler, .chapitres li,
-.case-carrefour, .argument, .vignettes li, .deroule-numero {
+.argument, .vignettes li, .deroule-numero {
   transition: transform .12s ease, background .2s ease, border-color .2s ease;
 }
 
@@ -3695,7 +6456,7 @@ h1 {
  * Qui navigue au clavier doit voir la même chose que qui survole : sans ça,
  * l'interface s'anime pour les uns et reste plate pour les autres.
  */
-.case-carrefour:focus-visible, .argument:focus-visible {
+.argument:focus-visible {
   transform: translateY(-2px);
 }
 
@@ -3707,7 +6468,7 @@ h1 {
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .case-carrefour, .argument, .chapitres li, .provenance, .vignettes li,
+  .argument, .chapitres li, .provenance, .vignettes li,
   .deroule li, .carte-fiche, .carte-chiffre, .provenance-vignette, .poignee,
   .bouton-marque, .reveler {
     transition: none !important;
@@ -3723,31 +6484,20 @@ h1 {
  * gauche, l'étagère en dessous sur toute la largeur.
  */
 @media (min-width: 860px) {
-  .espace-haut {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr) minmax(0, 1.05fr);
-    gap: var(--e4);
-    align-items: start;
-  }
-
-  .espace-haut-droite { display: flex; flex-direction: column; gap: var(--e4); }
-
-  /* La carte remplit sa colonne : sa frise a enfin la place de s'étaler. */
-  .carte-annee { height: 100%; }
-
-  /* Trois colonnes fixes plutôt qu'un remplissage automatique : six matières
-     font alors deux rangées pleines, là où quatre colonnes laissaient deux
-     tuiles orphelines à côté d'un vide. */
-  .etagere { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  /* Trois colonnes : six portes font alors deux rangées pleines. Sans plafond,
+     les carrés atteignaient 272 px de côté sur 1 280 px et la page se lisait
+     comme une planche d'icônes, avec un grand vide au milieu de chaque tuile.
+     La bande d'identité prend la même largeur : deux objets qui ne s'alignent
+     pas sur leur bord gauche ET droit se lisent comme deux pages. */
+  .moi, .tuiles { max-width: 720px; }
+  .tuiles { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  #ecran-espace[data-agenda="ouvert"] .tuiles { max-width: none; }
 
   /* Dans une matière, les fiches et les contrôles se lisent côte à côte : ce
      sont deux listes courtes, les empiler laissait la moitié de l'écran vide. */
-  .matiere-listes {
-    display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: var(--e4);
-    align-items: start;
-  }
+  /* Plus de deux colonnes ici : la bascule n'en montre qu'une à la fois, et une
+     archive seule dans une demi-largeur laisserait un vide à côté d'elle. */
+  .matiere-listes { display: block; }
 }
 
 /* --- Écrans larges ------------------------------------------------------
@@ -3760,7 +6510,6 @@ h1 {
 
 @media (min-width: 700px) {
   #scene { padding-top: var(--e5); }
-  .carrefour { grid-template-columns: 1fr 1fr; }
   /* À partir de 700 px les trois tiennent côte à côte : plus besoin de défiler. */
   .arguments { overflow-x: visible; margin-inline: 0; padding-inline: 0; }
   .argument { flex: 1 1 0; }
@@ -3847,4 +6596,236 @@ h1 {
 
 @media (min-width: 1160px) {
   #scene { padding-inline: var(--e5); }
+}
+
+/* --- La fiche sur papier --------------------------------------------------
+ *
+ * Deux A4, soit le recto-verso d'une feuille — la contrainte vient du classeur
+ * de l'élève. Elle porte l'habit de l'application : les teintes des parties,
+ * l'ambre, le serif des titres, la chasse fixe des étiquettes, le surligneur
+ * sous la phrase à retenir. Une fiche imprimée doit se reconnaître dans un
+ * classeur au milieu des photocopies, et l'élève doit retrouver sur le papier
+ * ce qu'il a lu sur l'écran.
+ *
+ * Ce qu'on ne fait PAS : le fond crème de la page. Un aplat sur 210 × 297 mm,
+ * c'est une cartouche pour quelques fiches — plus cher que le mois d'abonnement
+ * qu'on vise, et beaucoup de familles impriment au collège. Les teintes des
+ * parties couvrent le dixième de la page et restent pâles. Et rien ne dépend de
+ * la couleur : sortie en noir et blanc, la feuille ne perd rien — les filets,
+ * les cadres et les numéros portent seuls la structure.
+ *
+ * LA MISE EN PAGES EST FAITE PAR LE SCRIPT, pas par le navigateur. Voir
+ * « rangerEnPages » : sur l'iPhone d'un testeur, « column-count » plus les
+ * sauts automatiques coupaient les lignes en deux d'une page à l'autre et
+ * débordaient à droite. On ne demande donc plus au moteur de fragmenter quoi
+ * que ce soit — seulement de sauter une page là où on le lui dit.
+ *
+ * Deux pièges, tous deux payés par un PDF illisible, tous deux gardés par
+ * « tests/test_impression.py » :
+ *
+ *   — la largeur imprimée doit être celle à laquelle on a mesuré. « width: auto »
+ *     donnait à la feuille la largeur de la fenêtre du téléphone, 390 px au lieu
+ *     des 711 px de 188 mm : colonnes moitié trop étroites, blocs 60 % trop
+ *     hauts, débordement garanti ;
+ *   — la règle qui convertit les millimètres en pixels doit se poser DANS la
+ *     feuille. Posée dans le corps de page, elle y mesurait zéro à l'impression,
+ *     puisque tout le corps y est masqué sauf la feuille.
+ *
+ * La feuille reste dans le document hors écran plutôt que « display: none » :
+ * il faut qu'elle soit mise en page pour qu'on puisse la mesurer.
+ */
+#fiche-papier {
+  position: absolute;
+  left: -99999px;
+  top: 0;
+  width: 188mm;
+  box-sizing: border-box;
+  color: #14120f;
+  background: #fff;
+  font-family: var(--texte);
+  font-size: 10pt;
+  line-height: 1.27;
+  overflow-wrap: anywhere;
+}
+
+#fiche-papier[data-corps="9.5"] { font-size: 9.5pt; }
+#fiche-papier[data-corps="9"] { font-size: 9pt; }
+
+.papier-colonnes { display: flex; gap: 6mm; align-items: flex-start; }
+.papier-colonne { flex: 1 1 0; min-width: 0; }
+
+.papier-tete {
+  border-bottom: 1.4pt solid #14120f;
+  padding-bottom: 2mm;
+  margin-bottom: 3mm;
+}
+
+.papier-titre {
+  font-family: var(--titre);
+  font-size: 16pt;
+  line-height: 1.12;
+  margin: 0;
+}
+
+.papier-dessous {
+  font-family: var(--utilitaire);
+  font-size: 7.5pt;
+  letter-spacing: .08em;
+  text-transform: uppercase;
+  color: #66615a;
+  margin: 1mm 0 0;
+}
+
+/* Une partie est une section, séparée d'un filet — comme la fiche en colonne,
+   qui est la vue par défaut à l'écran. Elle a longtemps été une carte teintée
+   et arrondie ; sur papier, six aplats pastel coûtent de l'encre, grisent le
+   texte à la photocopie, et disent « carte » là où il n'y a qu'une page.
+
+   Les six teintes restent, en lavis, pour que le code d'une partie se
+   reconnaisse d'une page à l'autre. Les valeurs sont recopiées de « --t0 » à
+   « --t5 » : la feuille imprimée ne peut PAS lire les variables du thème, sans
+   quoi un élève en mode nuit sortirait une fiche à l'encre blanche. Un test
+   garde les deux jeux d'accord. */
+.papier-partie {
+  margin: 0 0 2.6mm;
+  padding: 2.2mm 2.6mm 2.4mm;
+  border-radius: 1mm;
+  background: #f4f2ee;
+}
+
+.papier-partie[data-teinte="1"] { background: #eff0f2; }
+.papier-partie[data-teinte="2"] { background: #f2eef1; }
+.papier-partie[data-teinte="3"] { background: #eff1ee; }
+.papier-partie[data-teinte="4"] { background: #f3efea; }
+.papier-partie[data-teinte="5"] { background: #edf1f1; }
+
+.papier-partie-titre {
+  font-family: var(--titre);
+  font-size: 11pt;
+  line-height: 1.2;
+  margin: 0 0 1.2mm;
+  display: flex;
+  gap: 1.8mm;
+  align-items: baseline;
+}
+
+.papier-numero {
+  font-family: var(--utilitaire);
+  font-size: 8pt;
+  color: #66615a;
+  border: .8pt solid #66615a;
+  border-radius: 1.6mm;
+  padding: 0 1.2mm;
+  flex: 0 0 auto;
+}
+
+.papier-points { margin: 0; padding-left: 4mm; list-style: none; }
+.papier-points li { margin: 0 0 .6mm; position: relative; }
+.papier-points li::before {
+  content: "·";
+  position: absolute;
+  left: -3mm;
+  font-weight: 700;
+  color: #66615a;
+}
+
+/* La phrase à retenir est ce qu'on relit dans le bus : elle porte le même
+   surligneur qu'à l'écran, qui est sa signature. */
+.papier-retenir {
+  margin: 1.4mm 0 0;
+  padding-top: 1.2mm;
+  border-top: .6pt solid rgba(20, 18, 15, .22);
+}
+
+.papier-retenir-mot {
+  font-family: var(--utilitaire);
+  font-size: 7pt;
+  letter-spacing: .08em;
+  text-transform: uppercase;
+  color: rgba(20, 18, 15, .58);
+  display: block;
+  margin-bottom: .6mm;
+}
+
+/* Un aplat opaque, jamais un dégradé, et surtout jamais « transparent ».
+ *
+ * Sur l'aperçu PDF d'un iPhone, la moitié transparente du dégradé sortait en
+ * NOIR PLEIN : des bandes noires par-dessus la phrase à retenir, illisible.
+ * « transparent » vaut rgba(0, 0, 0, 0) — du noir que seul l'alpha rend
+ * invisible. Le moteur d'impression jette l'alpha : il ne reste que le noir.
+ *
+ * Ici les deux bornes sont identiques et opaques : il n'y a plus une seule
+ * valeur transparente à perdre. La bande basse vient de la TAILLE du fond, pas
+ * d'une borne de dégradé. Et si un moteur ignorait « background-size », la
+ * bande couvrirait toute la ligne : un surligneur un peu large, jamais du noir.
+ *
+ * La teinte est celle du surligneur de l'écran, aplatie sur le papier :
+ * rgba(255, 196, 60, .55) posé sur les teintes des parties donne cet ambre. */
+.papier-retenir-texte {
+  font-weight: 500;
+  background-image: linear-gradient(#ffdc8a, #ffdc8a);
+  background-size: 100% 42%;
+  background-position: 0 100%;
+  background-repeat: no-repeat;
+  box-decoration-break: clone;
+  -webkit-box-decoration-break: clone;
+}
+
+.papier-definitions { margin: 0; }
+.papier-definitions dt { font-weight: 700; }
+.papier-definitions dd { margin: 0 0 .9mm; }
+
+/* Les mots et les pièges ne sont pas des parties du cours : pas de teinte, un
+   simple filet, pour qu'on les distingue au premier regard. */
+.papier-mots, .papier-pieges {
+  background: none;
+  padding: 2mm 0 0;
+  border-top: 1pt solid #14120f;
+  border-radius: 0;
+}
+
+.papier-pied {
+  font-family: var(--utilitaire);
+  font-size: 7pt;
+  text-align: center;
+  color: rgba(36, 30, 23, .55);
+  margin-top: 2mm;
+  padding-top: 1.2mm;
+  border-top: .6pt solid rgba(36, 30, 23, .25);
+}
+
+@media print {
+  /* Rien d'autre que la feuille. */
+  body > *:not(#fiche-papier) { display: none !important; }
+
+  /* Sans ça, les navigateurs suppriment les fonds à l'impression : la fiche
+     sortirait en noir et blanc alors qu'on a choisi ses couleurs. */
+  #fiche-papier, #fiche-papier * {
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
+  }
+
+  /* La largeur reste celle de la mesure. « width: auto » paraît plus souple,
+     mais à l'impression la feuille prenait alors la largeur de la fenêtre du
+     téléphone (390 px au lieu des 711 px de 188 mm) : chaque colonne se
+     retrouvait deux fois trop étroite, chaque bloc 60 % trop haut, et le
+     contenu débordait la page. C'est précisément ce que le testeur voyait —
+     des lignes coupées à droite et tranchées d'une page à l'autre.
+     188 mm, c'est la boîte de contenu d'une A4 avec les marges ci-dessous :
+     210 − 2 × 11. Mesurer à une largeur et imprimer à une autre ne peut pas
+     marcher, donc on impose la même. */
+  #fiche-papier {
+    position: static;
+    left: auto;
+    top: auto;
+    width: 188mm;
+    max-width: 188mm;
+    margin: 0 auto;
+  }
+
+  @page { size: A4; margin: 10mm 11mm; }
+
+  /* Le seul saut de page du document, et il est explicite. */
+  .papier-page { break-after: page; break-inside: avoid; }
+  .papier-page:last-child { break-after: auto; }
 }

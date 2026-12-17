@@ -100,7 +100,11 @@ def test_etape_4_format_reel_de_la_matiere(client, session, photo_factice):
               "chapitres": chapitres},
     ).json()
     assert controle["matiere"].startswith("Histoire-Géographie")
-    assert controle["duree_minutes"] >= 10
+    # Plus aucune durée n'atteint le navigateur : ni le total, ni celle des
+    # questions. Elle vivait pour un compte à rebours qui n'existe plus, et une
+    # durée affichée est un chronomètre qui s'ignore.
+    assert "duree_minutes" not in controle
+    assert all("duree_minutes" not in q for q in controle["questions"])
     # Un vrai sujet a des parties, et au moins une question s'appuie sur un document.
     assert any(q["partie"] for q in controle["questions"])
     assert any(q["document"] for q in controle["questions"])
@@ -113,7 +117,7 @@ def test_etape_5_correction_renvoie_au_cours_de_l_eleve(client, session, photo_f
         json={"session_id": session, "niveau": "3e", "matiere": "histoire-geographie",
               "chapitres": chapitres},
     ).json()
-    reponses = [{"numero": q["numero"], "texte": "", "secondes": 30} for q in controle["questions"]]
+    reponses = [{"numero": q["numero"], "texte": ""} for q in controle["questions"]]
 
     correction = client.post(
         "/api/correction",
@@ -287,13 +291,22 @@ def test_metriques_du_test(client, photo_factice):
 
     page = client.get("/admin/metriques", params={"token": "jeton-de-test"})
     assert page.status_code == 200
-    assert "Revenus le lendemain" in page.text
-    assert "la seule qui compte vraiment" in page.text
+    # Par élève d'abord : tout ce qui se compte par séance compte des COURS, et
+    # un élève qui en ouvre six six jours de suite y apparaîtrait comme six cours
+    # venus une fois chacun. La question du test est « est-ce qu'un élève
+    # revient », pas « est-ce qu'un cours est rouvert ».
+    assert page.text.index("Par élève") < page.text.index("Par cours")
+    assert "Revenus une semaine après" in page.text
+    assert "le seul signe d'un usage qui tient" in page.text
 
     mesures = store.metriques()
     assert mesures["ouvertures"] >= 1
     assert mesures["deux_fiches_ou_plus"] >= 1          # métrique 2
     assert "teste" in mesures["par_chemin"]             # répartition de l'étape 3
+    assert mesures["eleves_actifs"] >= 1, "les événements ne remontent pas au compte"
+    for cle in ("eleves_revenus_un_autre_jour", "eleves_revenus_une_semaine_apres",
+                "jours_actifs_median_par_eleve", "eleves_deux_cours_ou_plus"):
+        assert cle in mesures, cle
 
 
 def test_tableau_de_bord_protege(client: TestClient):
@@ -304,7 +317,7 @@ def test_tableau_de_bord_protege(client: TestClient):
 def test_la_page_est_servie(client: TestClient):
     page = client.get("/")
     assert page.status_code == 200
-    assert "Passe le contrôle" in page.text
+    assert "On optimise" in page.text
     assert client.get("/app.js").status_code == 200
     assert client.get("/styles.css").status_code == 200
 

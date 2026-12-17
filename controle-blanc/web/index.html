@@ -3,10 +3,45 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="theme-color" content="#fbf7f2">
-<meta name="theme-color" content="#17130e" media="(prefers-color-scheme: dark)">
-<meta name="description" content="Repère : passe le contrôle avant le contrôle. Photographie ton cours, teste-toi dessus, vois ce qui te manque.">
-<title>Repère — le contrôle avant le contrôle</title>
+<!-- Une seule balise, dont on écrit la couleur. Deux balises qui se relaient
+     par media query sont le réflexe, mais rien ne garantit qu'un navigateur
+     réévalue un attribut « media » changé à chaud : l'élève bascule en sombre
+     et garde un liseré crème. Ici il n'y a rien à réévaluer. -->
+<meta name="theme-color" content="#ffffff" id="couleur-barre">
+<!-- Le seul script en ligne de la page, et il est court pour une raison : le
+     choix d'apparence doit être posé AVANT la première peinture. Depuis app.js,
+     chargé en fin de body, la page s'afficherait d'abord dans le thème du
+     téléphone puis basculerait sous les yeux de l'élève — un éclair blanc à
+     22 h, ce que le mode sombre veut précisément éviter.
+
+     Les deux couleurs sont recopiées de « --papier » (styles.css), qui n'est
+     pas encore chargé à ce moment-là. C'est le seul endroit du produit où
+     elles sont écrites deux fois, et un test le surveille. -->
+<script>
+  try {
+    var choix = localStorage.getItem('cb.apparence');
+    if (choix === 'dark' || choix === 'light') document.documentElement.dataset.theme = choix;
+    // Les couleurs des matières se posent ici pour la même raison : une fiche
+    // qui s'ouvre en sobre puis vire au pastel sous les yeux de l'élève, c'est
+    // le même éclair, en couleur.
+    if (localStorage.getItem('cb.teintes') === 'pastel') {
+      document.documentElement.dataset.teintes = 'pastel';
+    }
+    var sombre = choix === 'dark'
+      || (choix !== 'light' && matchMedia('(prefers-color-scheme: dark)').matches);
+    document.getElementById('couleur-barre').content = sombre ? '#12141a' : '#ffffff';
+  } catch (e) { /* stockage refusé : on suit le téléphone */ }
+</script>
+<meta name="description" content="Repère : photographie ton cours, passe le contrôle blanc, et ne retravaille que les trois notions qui ne sont pas acquises. Sans note.">
+<title>Repère — on optimise tes révisions</title>
+<!-- Installable sur l'écran d'accueil : le manifeste donne le nom, l'icône et
+     l'ouverture en plein écran. Les deux balises « apple- » font la même chose
+     pour iOS, qui ne lit pas le manifeste pour ça. -->
+<link rel="manifest" href="/manifeste.json">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Repère">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<link rel="apple-touch-icon" href="/icones/icone-apple-180.png">
 <link rel="stylesheet" href="/polices.css">
 <link rel="stylesheet" href="/styles.css">
 <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='8.5' fill='%23a86e14'/><rect x='13.6' y='12.9' width='12.6' height='6.2' rx='3.1' fill='white' fill-opacity='.26'/><g stroke='white' stroke-linecap='round' fill='none'><path d='M11 7v18' stroke-width='1.5' stroke-opacity='.45'/><path d='M15 9.4h11M15 22.6h7.5' stroke-width='2' stroke-opacity='.45'/><path d='M15 16h11' stroke-width='2.4'/></g></svg>">
@@ -15,8 +50,63 @@
 
 <!-- Le glyphe de la marque, défini une fois. « Repère » : le filet de marge
      d'une page, trois lignes, et celle qu'on est venu relire — surlignée.
-     Les couleurs viennent des variables, donc il suit le thème. -->
+     Les couleurs viennent des variables, donc il suit le thème.
+     Le soleil et la lune sont ici pour la même raison : tracés au trait, en
+     « currentColor », ils prennent la couleur du bouton qui les porte — allumé
+     ou éteint, clair ou sombre, sans deux jeux d'images à tenir à jour. -->
 <svg width="0" height="0" aria-hidden="true" focusable="false" style="position:absolute">
+  <symbol id="glyphe-soleil" viewBox="0 0 24 24">
+    <g fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round">
+      <circle cx="12" cy="12" r="4.1"/>
+      <path d="M12 2.8v2.3M12 18.9v2.3M21.2 12h-2.3M5.1 12H2.8"/>
+      <path d="M18.5 5.5l-1.6 1.6M7.1 16.9l-1.6 1.6M18.5 18.5l-1.6-1.6M7.1 7.1L5.5 5.5"/>
+    </g>
+  </symbol>
+  <symbol id="glyphe-lune" viewBox="0 0 24 24">
+    <path d="M20.3 14.8A8.7 8.7 0 0 1 9.2 3.7 8.7 8.7 0 1 0 20.3 14.8Z"
+          fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/>
+  </symbol>
+  <!-- Les six portes de la page perso. Même trait que le soleil et la lune :
+       24 × 24, ligne de 1,7, bouts ronds, « currentColor ». Une famille, pas
+       une collection — c'est ce qui fait que six tuiles côte à côte se lisent
+       comme un seul objet. -->
+  <symbol id="glyphe-appareil" viewBox="0 0 24 24">
+    <g fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M3.2 8.8a2.1 2.1 0 0 1 2.1-2.1h2L8.6 4.5h6.8l1.3 2.2h2a2.1 2.1 0 0 1 2.1 2.1v8.4a2.1 2.1 0 0 1-2.1 2.1H5.3a2.1 2.1 0 0 1-2.1-2.1Z"/>
+      <circle cx="12" cy="12.8" r="3.4"/>
+    </g>
+  </symbol>
+  <symbol id="glyphe-agenda" viewBox="0 0 24 24">
+    <g fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
+      <rect x="3.3" y="5.3" width="17.4" height="15.4" rx="2.4"/>
+      <path d="M3.3 10h17.4M8.2 3.4v3.6M15.8 3.4v3.6"/>
+      <path d="M7.7 13.9h.01M12 13.9h.01M16.3 13.9h.01M7.7 17.3h.01M12 17.3h.01" stroke-width="2.1"/>
+    </g>
+  </symbol>
+  <symbol id="glyphe-matieres" viewBox="0 0 24 24">
+    <g fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M4 5.8A1.7 1.7 0 0 1 5.7 4.1h4A2.3 2.3 0 0 1 12 6.4v12.1a2 2 0 0 0-2-2H5.7A1.7 1.7 0 0 1 4 14.8Z"/>
+      <path d="M20 5.8a1.7 1.7 0 0 0-1.7-1.7h-4A2.3 2.3 0 0 0 12 6.4v12.1a2 2 0 0 1 2-2h4.3a1.7 1.7 0 0 0 1.7-1.7Z"/>
+    </g>
+  </symbol>
+  <symbol id="glyphe-controle" viewBox="0 0 24 24">
+    <g fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M16.4 3.8a2.1 2.1 0 0 1 2.9 2.9L9.5 16.5l-3.8 1 1-3.8Z"/>
+      <path d="M4 20.7h16"/>
+    </g>
+  </symbol>
+  <symbol id="glyphe-fiche" viewBox="0 0 24 24">
+    <g fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
+      <rect x="4.7" y="3.3" width="14.6" height="17.4" rx="2.3"/>
+      <path d="M8.1 8.3h7.8M8.1 12h7.8M8.1 15.7h4.9"/>
+    </g>
+  </symbol>
+  <symbol id="glyphe-travail" viewBox="0 0 24 24">
+    <g fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M3.4 7.5a2.1 2.1 0 0 1 2.1-2.1h3.3l2 2.3h7.7a2.1 2.1 0 0 1 2.1 2.1v8.7a2.1 2.1 0 0 1-2.1 2.1H5.5a2.1 2.1 0 0 1-2.1-2.1Z"/>
+      <path d="M3.4 11.7h17.2"/>
+    </g>
+  </symbol>
   <symbol id="glyphe-repere" viewBox="0 0 32 32">
     <rect width="32" height="32" rx="8.5" fill="var(--accent)"/>
     <rect x="13.6" y="12.9" width="12.6" height="6.2" rx="3.1" fill="var(--sur-accent)" fill-opacity=".26"/>
@@ -29,10 +119,29 @@
 </svg>
 
 <header id="bandeau" hidden>
-  <button type="button" id="bouton-accueil" class="lien-bandeau" aria-label="Revenir à ma session">
-    <svg class="logo-marque logo-bandeau" aria-hidden="true" focusable="false"><use href="#glyphe-repere"/></svg>
-    <span id="bandeau-matiere">Repère</span>
-  </button>
+  <!-- LA MARQUE RAMÈNE CHEZ SOI.
+       Elle ouvrait un menu de quatre entrées — ma page, mes fiches, mes
+       contrôles, reprendre. C'était le seul chemin de retour quand la page
+       perso était un damier de tuiles, et que rien d'autre ne menait nulle
+       part. Depuis, la carcasse porte ces destinations et ne disparaît plus.
+       Le menu ne servait donc qu'à redire ce qui est déjà à l'écran, et
+       demandait deux gestes pour celui qu'on fait dix fois par jour.
+
+       Un mot de marque en tête de page ramène à l'accueil : c'est vrai de tous
+       les sites, et c'est ce qu'un élève essaie en premier. Il le fait
+       maintenant en un seul geste.
+
+       La matière, elle, reste écrite — à CÔTÉ, pas dans le bouton. Pendant un
+       contrôle blanc, c'est le seul endroit de l'écran qui dise sur quoi il
+       porte ; et un bouton qui affiche « Histoire-Géographie » mais ramène à
+       « Ma page » demande à l'élève de deviner ce qu'il commande. -->
+  <div class="marque-bandeau">
+    <button type="button" id="bouton-accueil" class="lien-bandeau" aria-label="Revenir à ma page">
+      <svg class="logo-marque logo-bandeau" aria-hidden="true" focusable="false"><use href="#glyphe-repere"/></svg>
+      <span>Repère</span>
+    </button>
+    <span id="bandeau-matiere" class="bandeau-contexte" hidden></span>
+  </div>
   <div class="bandeau-droite">
     <span id="bandeau-compte" class="compte-a-rebours"></span>
     <button type="button" id="bouton-espace" class="rond-perso rond-perso-bandeau"
@@ -43,7 +152,135 @@
   </div>
 </header>
 
+<!-- L'INSTALLATION, EN GRAND, TANT QUE CE N'EST PAS FAIT.
+     L'invitation d'avant tenait en une ligne au bas de la page de l'élève, et
+     se taisait pour de bon au premier « non merci ». Les premiers élèves ont
+     tous buté dessus : sur iPhone, « Partager » n'a pas de nom écrit, il est en
+     bas de l'écran, et « Sur l'écran d'accueil » est loin dans la liste. Un
+     lien ouvert depuis Instagram ou Snapchat n'a même pas l'entrée.
+     D'où un bandeau qu'on voit sans le chercher, qui revient tant que
+     l'application n'est pas posée, et une marche à suivre dessinée, différente
+     selon le téléphone et le navigateur. -->
+<div class="bandeau-install" id="bandeau-install" hidden>
+  <span class="bandeau-install-signe" aria-hidden="true">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"
+         stroke-linecap="round" stroke-linejoin="round">
+      <rect x="6.2" y="2.4" width="11.6" height="19.2" rx="2.6"/>
+      <path d="M10.4 18.6h3.2"/>
+      <path d="M12 6.2v5.4M9.8 9.4 12 11.6l2.2-2.2"/>
+    </svg>
+  </span>
+  <div class="bandeau-install-corps">
+    <p class="bandeau-install-mot">
+      <b>Mets Repère sur ton écran d’accueil.</b>
+      <span class="bandeau-install-raison">Sans ça, pas de rappel avant tes contrôles.</span>
+    </p>
+    <div class="bandeau-install-boutons">
+      <button type="button" class="bandeau-install-oui" id="bouton-installer">Comment faire</button>
+      <button type="button" class="bandeau-install-non" id="bouton-installer-plus-tard">Plus tard</button>
+    </div>
+  </div>
+</div>
+
+<!-- La marche à suivre. Son contenu est écrit par le script : il n'y a pas une
+     marche à suivre mais quatre, selon qu'on est sur iPhone, sur Android, dans
+     un navigateur embarqué, ou sur un ordinateur. En donner une seule, c'est en
+     donner une fausse à trois élèves sur quatre. -->
+<div class="guide-install" id="guide-install" hidden role="dialog" aria-modal="true"
+     aria-labelledby="guide-install-titre">
+  <div class="guide-install-feuille" role="document">
+    <button type="button" class="guide-install-fermer" id="guide-install-fermer"
+            aria-label="Fermer">✕</button>
+    <h2 class="guide-install-titre" id="guide-install-titre">Mettre Repère sur ton écran d’accueil</h2>
+    <p class="guide-install-chapo" id="guide-install-chapo"></p>
+    <ol class="guide-install-marches" id="guide-install-marches"></ol>
+    <button type="button" class="guide-install-action" id="guide-install-action" hidden></button>
+    <p class="guide-install-note" id="guide-install-note" hidden></p>
+  </div>
+</div>
+
+<!-- LA CARCASSE.
+     ==============
+     Une navigation qui ne disparaît jamais. C'était le vrai grief : quatre
+     rubriques qui REMPLAÇAIENT la page, donc un « Revenir » orphelin en bas et
+     rien qui dise où l'on est. Tous les outils qu'un élève ouvre déjà — sa
+     messagerie, son ENT — tiennent la même règle : la barre reste, le centre
+     change.
+
+     Elle vit HORS des écrans : « montrer() » cache toutes les sections, et une
+     navigation rangée dans l'une d'elles s'éteindrait avec elle.
+
+     Une seule pièce, deux formes. Sur un ordinateur, une colonne à gauche avec
+     l'action principale, les sections, les matières et le compte. Sur un
+     téléphone, la même liste devient la barre d'onglets du bas — et tout ce qui
+     ne tient pas dans cinq centimètres se retire. -->
+<nav class="carcasse" id="carcasse" aria-label="Sections de ma page" hidden>
+
+  <div class="carcasse-tete">
+    <button type="button" class="carcasse-marque" id="carcasse-accueil"
+            aria-label="Revenir à ma page">
+      <svg class="logo-marque" aria-hidden="true" focusable="false"><use href="#glyphe-repere"/></svg>
+      <span>Repère</span>
+    </button>
+    <button type="button" class="carcasse-fabrique" id="carcasse-photo">
+      <svg class="carcasse-signe" aria-hidden="true" focusable="false"><use href="#glyphe-appareil"/></svg>
+      Photographier un cours
+    </button>
+  </div>
+
+  <p class="carcasse-rubrique">Ma page</p>
+  <div class="carcasse-liens" id="carcasse-liens">
+    <button type="button" class="carcasse-lien" id="onglet-cours" data-ici="oui">
+      <svg class="carcasse-signe" aria-hidden="true" focusable="false"><use href="#glyphe-matieres"/></svg>
+      <span class="carcasse-nom">Mes cours</span>
+      <span class="carcasse-compte" id="carcasse-compte-cours"></span>
+    </button>
+    <button type="button" class="carcasse-lien" id="porte-fiches">
+      <svg class="carcasse-signe" aria-hidden="true" focusable="false"><use href="#glyphe-fiche"/></svg>
+      <span class="carcasse-nom">Mes fiches</span>
+      <span class="carcasse-compte" id="mot-fiches"></span>
+    </button>
+    <button type="button" class="carcasse-lien" id="porte-controles">
+      <svg class="carcasse-signe" aria-hidden="true" focusable="false"><use href="#glyphe-controle"/></svg>
+      <span class="carcasse-nom">Mes contrôles</span>
+      <span class="carcasse-compte" id="mot-controles"></span>
+    </button>
+    <button type="button" class="carcasse-lien" id="bouton-agenda"
+            aria-expanded="false" aria-controls="agenda-deplie">
+      <svg class="carcasse-signe" aria-hidden="true" focusable="false"><use href="#glyphe-agenda"/></svg>
+      <span class="carcasse-nom" id="agenda-nom">Agenda</span>
+      <span class="carcasse-alerte" id="compte-agenda" hidden></span>
+    </button>
+  </div>
+
+  <!-- Le deuxième niveau : ses matières, avec leur code et leur compte. Il ne
+       paraît que sur la colonne — sur un téléphone, la barre du bas ne porte
+       que des destinations. -->
+  <p class="carcasse-rubrique carcasse-rubrique-deux">Mes matières</p>
+  <div class="carcasse-matieres" id="carcasse-matieres"></div>
+
+  <button type="button" class="carcasse-moi" id="carcasse-moi">
+    <span class="carcasse-initiale" id="carcasse-initiale" aria-hidden="true"></span>
+    <span class="carcasse-moi-texte">
+      <b id="carcasse-prenom">Mon compte</b>
+      <i id="carcasse-classe"></i>
+    </span>
+    <span class="carcasse-chevron" aria-hidden="true">⌄</span>
+  </button>
+</nav>
+
 <main id="scene">
+
+<!-- REVENIR, PARTOUT ET AU MÊME ENDROIT.
+     Deux écrans sur treize portaient un retour, chacun le sien, avec son propre
+     libellé. Ailleurs on était pris : il fallait passer par le menu de la
+     marque, et savoir que c'était par là. Un seul bouton, toujours à la même
+     place, qui rend l'écran d'où l'on vient — et le même geste au doigt, en
+     balayant depuis le bord gauche. -->
+<div class="barre-retour">
+  <button type="button" class="retour" id="bouton-retour" hidden>← Retour</button>
+</div>
+
 
 <!-- ÉTAPE 0 — accueil -->
 <section id="ecran-accueil" class="ecran ecran-accueil" hidden>
@@ -53,10 +290,11 @@
       <svg class="logo-marque" aria-hidden="true" focusable="false"><use href="#glyphe-repere"/></svg>
       <span>Repère</span>
     </p>
-    <h1>Passe le contrôle<br><em>avant</em> le contrôle.</h1>
+    <h1>On optimise<br><em>tes révisions.</em></h1>
     <p class="chapeau">
-      Photographie ton cours. Passe un vrai contrôle dessus. Découvre ce qui te manque
-      pendant qu’il est encore temps de le réviser.
+      Photographie ton cours, passe le contrôle blanc une fois. Trois notions
+      ressortent — ce sont les seules qu’il te reste à travailler. Tout le temps
+      que tu passais sur le reste, tu le récupères.
     </p>
 
     <figure class="copie" aria-label="Extrait d’une copie corrigée">
@@ -129,40 +367,68 @@
         <span class="deroule-numero">1</span>
         <div>
           <h3>Tu photographies ton cours</h3>
-          <p>Plusieurs pages d’un coup, écriture à la main comprise. Si une photo est illisible, on te le dit tout de suite.</p>
+          <p>Deux minutes. Plusieurs pages d’un coup, écriture à la main comprise. Si une photo est illisible, on te le dit tout de suite — et si une ligne de ton cours semble fausse, aussi.</p>
         </div>
       </li>
       <li>
         <span class="deroule-numero">2</span>
         <div>
           <h3>Tu passes le contrôle blanc</h3>
-          <p>Au format réel de la matière, chronométré, sans retour en arrière. Comme le jour J, mais sans conséquence.</p>
+          <p>Au format réel de la matière. Tu réponds dans l’ordre, et tu peux revenir sur une question pour la relire ou la corriger tant que tu n’as pas rendu. Ce n’est pas du travail en plus : c’est la révision que tu allais faire, en te testant au lieu de relire.</p>
         </div>
       </li>
       <li>
         <span class="deroule-numero">3</span>
         <div>
-          <h3>Tu vois ce qui te manque</h3>
-          <p>Pour chaque réponse : ce qui manquait, et à quel endroit de <em>ton</em> cours le relire. Puis une fiche courte sur ces notions-là.</p>
+          <h3>Tu ne retravailles que trois notions</h3>
+          <p>Pour chaque réponse : ce qui manquait, et à quel endroit de <em>ton</em> cours le relire. Puis une fiche sur ces notions-là seulement, qui se lit en cinq minutes.</p>
         </div>
       </li>
     </ol>
   </section>
 
+  <!-- La relecture du cours. Mise en avant parce que c'est la seule chose ici
+       qu'un cahier ne peut pas faire pour lui-même : personne ne relit le cours
+       d'un élève entre le jour où il l'écrit et le jour du contrôle. -->
+  <section class="bloc a-reveler">
+    <p class="titre-bloc">On relit ton cours, aussi</p>
+    <div class="relecture">
+      <p class="relecture-mot">
+        Ton cours est recopié à la main, en classe, vite, sous la dictée. Il arrive
+        qu’une ligne soit fausse — et c’est la pire chose qui puisse arriver à une
+        révision : tu apprends l’erreur par cœur, et tu la ressors le jour du contrôle.
+        En maths, chaque calcul et chaque règle sont refaits pendant qu’on te lit.
+      </p>
+      <figure class="copie copie-verif" aria-label="Exemple d’une ligne signalée">
+        <div class="copie-marge"><span class="copie-numero">2</span></div>
+        <div class="copie-corps seyes">
+          <p class="copie-reponse verif-ecrit">Un entier est divisible par 4 lorsque son
+            chiffre des unités est divisible par 4.</p>
+          <p class="copie-note">14 se termine par 4 et n’est pas divisible par 4 ; 12 l’est,
+            avec un 2 au bout. Le critère porte sur les <em>deux</em> derniers chiffres.</p>
+        </div>
+      </figure>
+      <p class="relecture-mot relecture-fin">
+        On ne réécrit rien. Ton cours reste celui de ton professeur — c’est à lui
+        qu’il faut le redemander. On te montre juste ce qui cloche.
+      </p>
+    </div>
+  </section>
+
   <section class="bloc bande a-reveler">
-    <p class="titre-bloc">Pourquoi ça marche mieux qu’une fiche</p>
+    <p class="titre-bloc">Ça sert des deux côtés de la classe</p>
     <div class="arguments">
       <div class="argument">
-        <h3>C’est ton cours, pas un cours</h3>
-        <p>Ce qui tombe au contrôle, c’est ce que ton prof a écrit au tableau. Les questions viennent de tes pages à toi.</p>
+        <h3>Si tu es en difficulté</h3>
+        <p>Le problème n’est pas que tu ne travailles pas : c’est que le chapitre entier semble à réviser d’un coup. Il est ramené à trois notions, dans l’ordre où les reprendre.</p>
       </div>
       <div class="argument">
-        <h3>Ce que tu rates revient</h3>
-        <p>Les notions que tu manques aujourd’hui te sont reposées demain, autrement. C’est comme ça qu’elles rentrent.</p>
+        <h3>Si tu t’en sors bien</h3>
+        <p>Tu révises tout par sécurité, ça te prend des heures, et tu te plantes quand même sur un point que tu croyais su. Ce point-là est trouvé avant le contrôle — et on te laisse tranquille sur les quinze autres.</p>
       </div>
       <div class="argument">
-        <h3>Aucune note</h3>
-        <p>Jamais de « tu aurais 12 ». Juste les trois notions sur lesquelles tu es fragile, et où les retravailler.</p>
+        <h3>Dans les deux cas</h3>
+        <p>Les questions viennent de <em>tes</em> pages, pas d’un cours générique. Ce que tu rates revient, posé autrement, jusqu’à ce que ça rentre. Et jamais de note : ni « tu aurais 12 », ni classement.</p>
       </div>
     </div>
   </section>
@@ -171,7 +437,7 @@
        pied de page renvoie son lecteur nulle part. -->
   <section class="fin a-reveler">
     <p class="fin-titre">Ton prochain contrôle, c’est quand ?</p>
-    <p class="fin-texte">Prends ton cours en photo. Dix minutes, et tu sais ce qui te manque.</p>
+    <p class="fin-texte">Photographie-le ce soir. Tu sauras ce qu’il te reste vraiment à réviser — et ce que tu peux arrêter de relire.</p>
     <button type="button" class="principal" id="bouton-commencer-bas">Commencer</button>
   </section>
 
@@ -192,7 +458,7 @@
   <div class="entree-marque">
     <svg class="logo-geant" aria-hidden="true" focusable="false"><use href="#glyphe-repere"/></svg>
     <p class="entree-nom">Repère</p>
-    <p class="entree-accroche">Passe le contrôle avant le contrôle.</p>
+    <p class="entree-accroche">On optimise tes révisions.</p>
   </div>
 
   <div class="entree-carte seyes">
@@ -247,6 +513,44 @@
       <select id="champ-classe-inscription" name="classe"></select>
       <p class="entree-note">Elle règle le niveau de tes contrôles blancs.</p>
 
+      <!-- L'âge se demande par tranche, jamais par date de naissance : une date
+           serait une donnée de plus à garder, et seule la tranche change la
+           règle. En dessous de 15 ans, le consentement du seul élève ne vaut
+           pas — d'où la question, et ce qu'il doit montrer à ses parents. -->
+      <fieldset class="age">
+        <legend>Ton âge</legend>
+        <label class="age-choix">
+          <input type="radio" name="age" value="15" id="age-15">
+          <span>J’ai 15 ans ou plus</span>
+        </label>
+        <label class="age-choix">
+          <input type="radio" name="age" value="moins" id="age-moins">
+          <span>J’ai moins de 15 ans</span>
+        </label>
+      </fieldset>
+
+      <div class="accord" id="bloc-accord" hidden>
+        <p class="accord-titre">Il faut l’accord de tes parents.</p>
+        <p class="accord-mot">Montre-leur ces quatre lignes, ça suffit :</p>
+        <ul class="accord-liste">
+          <li>Repère garde ton prénom, ta classe et ton adresse mail. Ni ton nom,
+            ni ta date de naissance, ni ton établissement.</li>
+          <li>Tes photos de cours ne sont pas conservées : elles servent à écrire
+            ta fiche, puis elles disparaissent.</li>
+          <li>Rien n’est vendu ni transmis à qui que ce soit.</li>
+          <li>Tu peux tout effacer en un clic, depuis ta page, quand tu veux.</li>
+          <!-- À REPRENDRE À LA FIN DU TEST. Tant qu'il dure, c'est gratuit et il
+               n'y a aucun paiement dans l'application — c'est la première
+               question d'un parent, et y répondre avant qu'il la pose vaut mieux
+               que de le laisser chercher le piège. -->
+          <li>C’est gratuit : il n’y a aucun paiement dans l’application.</li>
+        </ul>
+        <label class="accord-case">
+          <input type="checkbox" id="case-accord">
+          <span>Je leur ai demandé, et ils sont d’accord.</span>
+        </label>
+      </div>
+
       <label for="champ-email-inscription">Ton adresse mail</label>
       <input type="email" id="champ-email-inscription" name="email" required
              autocomplete="email" inputmode="email" enterkeyhint="next"
@@ -293,8 +597,8 @@
     </form>
 
     <form class="entree-volet" id="volet-code" hidden novalidate>
-      <h2 class="entree-titre">Ton code est parti</h2>
-      <p class="entree-aide">
+      <h2 class="entree-titre" id="titre-code">Ton code est parti</h2>
+      <p class="entree-aide" id="aide-code">
         Regarde dans <b id="rappel-email"></b> — et dans les indésirables, ça arrive.
       </p>
       <label for="champ-code">Le code à six chiffres</label>
@@ -326,71 +630,113 @@
 <!-- MA PAGE — tout ce que l’élève a déjà fait, relu depuis son téléphone -->
 <section id="ecran-espace" class="ecran ecran-espace" hidden>
 
-  <!-- Une seule carte, rien de caché. Le retournement était un mécanisme en
-       quête de contenu : la frise, qu'il fallait aller chercher au dos, est
-       la plus belle chose de cette page — elle vit maintenant devant. -->
-  <div class="espace-haut">
-  <div class="carte-annee seyes" id="carte-annee">
-    <div class="annee-haut">
-      <button type="button" id="embleme" class="embleme" aria-label="Changer d’emblème et de couleur"
-              aria-expanded="false" aria-controls="atelier">✏️</button>
-      <div class="annee-identite">
-        <label for="champ-prenom" class="masque">Ton prénom</label>
-        <input type="text" id="champ-prenom" class="champ-prenom" maxlength="24"
-               placeholder="Ton prénom" autocomplete="off" spellcheck="false">
-        <p class="annee-classe" id="carte-classe"></p>
+  <!-- SA PAGE.
+       ==========
+       Elle a empilé cinq sortes d'objets — carte d'identité, compteurs, frise
+       de l'année, menu de matières, cartes d'outils — puis six portes carrées,
+       une par destination. La deuxième version tenait mieux que la première, et
+       gardait deux défauts : on repassait par un damier entre deux endroits, et
+       une page où tout a le même poids n'a plus de hiérarchie.
+
+       Elle prend maintenant la forme d'une APPLICATION : la navigation vit
+       dehors, dans la carcasse, et ne disparaît plus. Ce qui reste ici est le
+       contenu d'une page et rien d'autre — son titre, son action, ce qui
+       presse, la liste en colonnes, et un rail qui dit ce qui vient. -->
+
+  <!-- LE TITRE DE LA PAGE, ET SON ACTION.
+       La page n'avait pas de nom : on tombait sur une liste sans savoir de quoi
+       elle était la liste. Et son action principale était un aplat de 96 px
+       tout en bas, après le vide — donc plus visible que l'alerte qu'elle
+       devait laisser passer devant. Les deux sont ici, ensemble, en tête. -->
+  <div class="tete-page">
+    <div class="tete-page-ligne">
+      <h1 class="tete-page-nom">Mes cours <span class="tete-page-compte" id="compte-cours"></span></h1>
+      <!-- Sur la colonne de gauche, la carcasse porte déjà cette action : ce
+           bouton-ci se retire alors, pour ne pas la dire deux fois. Sur un
+           téléphone il raccourcit : « Photographier un cours » à côté d'un
+           titre, sur 350 px, casse les deux en trois lignes chacun. -->
+      <button type="button" class="principal tete-page-action" id="porte-photo">
+        <svg class="tete-page-signe" aria-hidden="true" focusable="false"><use href="#glyphe-appareil"/></svg>
+        <span class="tete-page-long">Photographier un cours</span>
+        <span class="tete-page-court">Ajouter</span>
+      </button>
+    </div>
+    <p class="tete-page-mot" id="reste-cours"></p>
+  </div>
+
+  <!-- Ce qui presse. Une bande d'alerte au sens où les vrais sites l'entendent :
+       le motif, la conséquence, et l'action DEDANS — on ne dit pas à quelqu'un
+       que ça brûle en le laissant chercher la sortie. -->
+  <div class="echeance" id="echeance" hidden>
+    <span class="echeance-signe" aria-hidden="true">!</span>
+    <p class="echeance-mot"><b id="agenda-mot"></b><span id="echeance-detail"></span></p>
+    <button type="button" class="echeance-action" id="echeance-action" hidden></button>
+  </div>
+
+  <div class="colonnes-espace">
+    <div class="colonne-liste">
+      <!-- Le filtre par matière. Il ne paraît qu'à partir de quelques cours :
+           au-dessous, il n'y a rien à filtrer et il ferait un bouton de plus. -->
+      <div class="outils-cours" id="outils-cours" hidden>
+        <button type="button" class="filtre-matiere" id="porte-matieres" aria-haspopup="dialog">
+          Choisir une matière
+        </button>
       </div>
+
+      <!-- Les en-têtes de colonnes. Elles ne paraissent que sur un écran large :
+           sur un téléphone la ligne s'empile, et une en-tête qui ne coiffe plus
+           rien est un mensonge typographique. -->
+      <div class="rangs-tete" id="rangs-tete" hidden aria-hidden="true">
+        <span></span>
+        <span>Cours</span>
+        <span>Matière</span>
+        <span>État</span>
+        <span>Dernière activité</span>
+      </div>
+
+      <ol class="rangs" id="rangs-cours"></ol>
+      <p class="rangs-vide" id="rangs-vide" hidden></p>
     </div>
 
-    <dl class="annee-chiffres" id="carte-chiffres"></dl>
+    <!-- LE RAIL. Ce qui vient, où j'en suis du mois, et où j'en étais resté.
+         Il ne paraît que là où il y a la place pour une troisième colonne ;
+         sur un téléphone, tout ça se lit dans l'agenda et sous le titre. -->
+    <aside class="rail" id="rail-espace" aria-label="Ce qui vient" hidden>
+      <p class="rail-titre">Ta semaine</p>
+      <div class="rail-semaine" id="rail-semaine"></div>
+      <div class="rail-dates" id="rail-dates"></div>
+      <button type="button" class="rail-lien" id="rail-poser-date">＋ Poser une date</button>
 
-    <div class="annee-frise" id="bloc-frise">
-      <div class="frise" id="frise-regularite" aria-hidden="true"></div>
-      <p class="frise-legende" id="frise-legende"></p>
+      <p class="rail-titre rail-titre-deux">Ce mois-ci</p>
+      <div class="rail-compteurs" id="rail-compteurs"></div>
+
+      <div class="rail-reprise" id="rail-reprise" hidden>
+        <p class="rail-titre">Reprendre</p>
+        <button type="button" class="rail-reprise-porte" id="rail-reprise-porte">
+          <b id="rail-reprise-titre"></b>
+          <i id="rail-reprise-sous"></i>
+        </button>
+      </div>
+    </aside>
+  </div>
+
+  <!-- L'agenda. Ouvert, il est seul sur la page : on est venu poser une date.
+       La frise de l'année vit dedans — elle disait la même chose que le mois,
+       à une autre échelle, et elle occupait la moitié de l'accueil pour ça. -->
+  <div class="agenda-deplie" id="agenda-deplie" hidden>
+    <div class="agenda-dedans">
+      <div class="frise-cadre" id="frise-cadre" hidden>
+        <span class="frise-mois" id="frise-mois"></span>
+        <span class="frise-corps">
+          <span class="frise-semaine" aria-hidden="true">
+            <i>L</i><i>M</i><i>M</i><i>J</i><i>V</i><i>S</i><i>D</i>
+          </span>
+          <span class="frise" id="frise-regularite"></span>
+        </span>
+        <span class="frise-legende" id="frise-legende" hidden></span>
+      </div>
       <p class="masque" id="texte-regularite"></p>
-    </div>
-  </div>
 
-  <div class="espace-haut-droite">
-    <!-- La prochaine échéance : un objet à part, pas une boîte dans une boîte. -->
-    <div class="prochain" id="prochain"></div>
-
-  <!-- Choisir son emblème et la couleur de sa carte. C'est tout ce qu'il y a
-       à personnaliser, et ça suffit : la carte devient la sienne. -->
-  <div class="atelier" id="atelier" hidden>
-    <p class="atelier-titre">Ton emblème</p>
-    <div class="atelier-choix" id="choix-emblemes"></div>
-    <p class="atelier-titre">La couleur de ta carte</p>
-    <div class="atelier-choix" id="choix-teintes"></div>
-  </div>
-
-  <!-- Ce qui revient. Passe avant tout le reste : c'est la seule chose que ce
-       produit sache dire qu'un cahier ne dit pas. -->
-  <section class="pan" id="pan-revient" hidden>
-    <h2 class="pan-titre">Ce qui ne tient pas encore</h2>
-    <ul class="reviennent" id="liste-reviennent"></ul>
-  </section>
-  </div>
-  </div>
-
-  <!-- L'étagère : une année en un coup d'oeil, une tuile par matière. -->
-  <section class="pan" id="pan-matieres">
-    <div class="pan-tete">
-      <h2 class="pan-titre">Tes matières</h2>
-      <button type="button" class="pan-lien" id="bouton-tout-voir">Tout chercher</button>
-    </div>
-    <div class="etagere" id="etagere"></div>
-    <p class="pan-vide" id="vide-matieres" hidden>Photographie ton premier cours : il s’installera ici.</p>
-  </section>
-
-  <!-- L'agenda, replié : la prochaine échéance est déjà en haut de page. -->
-  <details class="pan pan-pliant" id="pan-agenda">
-    <summary class="pan-tete-pliante">
-      <h2 class="pan-titre">Ton agenda</h2>
-      <span class="pan-compte" id="compte-agenda"></span>
-      <span class="pan-chevron" aria-hidden="true">⌄</span>
-    </summary>
-    <div class="pan-corps">
       <div class="mois-barre">
         <button type="button" id="mois-precedent" class="mois-fleche" aria-label="Mois précédent">‹</button>
         <p class="mois-titre" id="mois-titre" aria-live="polite"></p>
@@ -400,29 +746,108 @@
         <span>L</span><span>M</span><span>M</span><span>J</span><span>V</span><span>S</span><span>D</span>
       </div>
       <div class="mois" id="mois-grille"></div>
-      <div class="jour-detail" id="jour-detail"></div>
-    </div>
-  </details>
+      <p class="agenda-invite" id="agenda-invite"></p>
 
-  <button type="button" class="principal" id="bouton-espace-nouveau">Photographier un nouveau cours</button>
-  <button type="button" class="discret" id="bouton-quitter-espace">Revenir</button>
+      <!-- Le rappel de la veille. Il vit ICI, dans l'agenda, et pas dans un
+           écran de réglages : c'est ce qu'on y écrit qu'il annonce, et c'est en
+           posant la date d'un contrôle qu'on a envie d'être prévenu. La page
+           perso, elle, ne porte que des portes — une case à cocher n'en est
+           pas une. Caché tant que le serveur n'a pas de clés d'envoi. -->
+      <div class="rappels" id="bloc-rappels" hidden>
+        <button type="button" class="rappels-bouton" id="bouton-rappels">
+          <span class="rappels-texte">
+            <span class="rappels-titre" id="rappels-titre">Me prévenir la veille</span>
+            <span class="rappels-aide" id="rappels-aide">Une notification à 18 h, la veille d’un contrôle.</span>
+          </span>
+          <span class="rappels-etat" id="rappels-etat" aria-hidden="true"></span>
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MON COMPTE, AU PIED.
+       « Revenir » flottait ici, seul, entre le bouton qui fabrique et le pied
+       de page : 57 px pour un orphelin, dans une page qui n'avait déjà pas
+       assez de hiérarchie. La carcasse rend chaque destination atteignable d'un
+       doigt, alors il n'a plus rien à ramener : il est parti.
+
+       Ce qui le remplace, ce sont les réglages — qui je suis, ma couleur, la
+       lumière — descendus du haut de la page. Ils y prenaient la première place
+       pour dire à l'élève ce qu'il sait déjà. On ne va pas sur un site pour
+       gérer son compte : ça vit en bas, avec se déconnecter et effacer. -->
+  <div class="mon-compte" id="mon-compte">
+    <h2 class="mon-compte-titre">Mon compte</h2>
+
+    <!-- Qui je suis, et la lumière que je veux. Une ligne, pas une carte. -->
+  <div class="moi" id="moi">
+    <button type="button" id="embleme" class="embleme" aria-label="Changer d’emblème et de couleur"
+            aria-expanded="false" aria-controls="atelier">✏️</button>
+    <div class="moi-identite">
+      <label for="champ-prenom" class="masque">Ton prénom</label>
+      <input type="text" id="champ-prenom" class="champ-prenom" maxlength="24"
+             placeholder="Ton prénom" autocomplete="off" spellcheck="false">
+      <p class="moi-classe" id="carte-classe"></p>
+    </div>
+    <!-- Deux dessins disent tout, et le bouton allumé est celui qu'on a sous
+         les yeux. Pas de « Auto » : qui n'y touche jamais suit son téléphone. -->
+    <div class="apparence" role="radiogroup" aria-label="Apparence">
+      <button type="button" class="apparence-cote" id="apparence-claire" role="radio"
+              aria-checked="false" data-apparence="light" aria-label="Mode jour">
+        <svg class="apparence-signe" aria-hidden="true" focusable="false"><use href="#glyphe-soleil"/></svg>
+      </button>
+      <button type="button" class="apparence-cote" id="apparence-sombre" role="radio"
+              aria-checked="false" data-apparence="dark" aria-label="Mode nuit">
+        <svg class="apparence-signe" aria-hidden="true" focusable="false"><use href="#glyphe-lune"/></svg>
+      </button>
+    </div>
+  </div>
+
+  <!-- LES COULEURS DE SES MATIÈRES.
+       Les cinq pastels ont fait toute l'identité du produit avant qu'on la
+       refasse. Ils ne sont pas partis : ils sont devenus un choix. Sobre par
+       défaut — un aplat pastel de la taille d'une carte crie plus fort que le
+       texte qu'il porte — mais une fiche pastel se retrouve d'un coup d'oeil
+       dans un classeur, et quatorze ans est un âge où on aime que ses affaires
+       aient une couleur. Ce n'est pas à nous de trancher ça pour l'élève. -->
+  <div class="reglage">
+    <p class="reglage-mot">Les couleurs de tes matières</p>
+    <div class="bascule-reglage" role="radiogroup" aria-label="Couleurs des matières">
+      <button type="button" class="bascule-reglage-cote" id="teintes-sobre" role="radio"
+              aria-checked="true" data-teintes="sobre">Sobres</button>
+      <button type="button" class="bascule-reglage-cote" id="teintes-pastel" role="radio"
+              aria-checked="false" data-teintes="pastel">Pastel</button>
+    </div>
+  </div>
+
+  <!-- Choisir son emblème et la couleur de sa page. C'est tout ce qu'il y a à
+       personnaliser, et ça suffit : la page devient la sienne. -->
+  <div class="atelier" id="atelier" hidden>
+    <p class="atelier-titre">Ton emblème</p>
+    <div class="atelier-choix" id="choix-emblemes"></div>
+    <p class="atelier-titre">Ta couleur</p>
+    <div class="atelier-choix" id="choix-teintes"></div>
+  </div>
 
   <!-- Le compte, en bas et en petit : on n'ouvre pas le site pour le gérer.
        Effacer est à côté de sortir, parce que c'est là qu'on le cherche. -->
   <div class="pied-compte">
     <p class="pied-compte-adresse" id="compte-adresse"></p>
     <div class="pied-compte-liens">
+      <!-- Une fois les rappels activés, l'invitation quitte l'agenda : elle
+           n'a plus rien à proposer et se lisait à chaque visite. Mais on doit
+           pouvoir les couper depuis l'application, et ça se cherche ici, avec
+           se déconnecter et effacer son compte. -->
+      <button type="button" class="lien-nu" id="bouton-stopper-rappels" hidden>Arrêter les rappels</button>
       <button type="button" class="lien-nu" id="bouton-sortir">Se déconnecter</button>
       <button type="button" class="lien-nu lien-danger" id="bouton-effacer-compte">Effacer mon compte</button>
     </div>
+  </div>
   </div>
 </section>
 
 <!-- LA VUE D'UNE MATIÈRE — tout ce qu'elle contient, sans onglet à deviner.
      Sert aussi de vue « tout », quand aucune matière n'est choisie. -->
 <section id="ecran-matiere" class="ecran ecran-matiere" hidden>
-  <button type="button" class="retour" id="retour-etagere">← Tes matières</button>
-
   <div class="matiere-tete" id="matiere-tete"></div>
 
   <section class="pan" id="pan-matiere-revoir" hidden>
@@ -431,13 +856,56 @@
     <button type="button" class="archive-plus" id="plus-revoir" hidden></button>
   </section>
 
-  <div class="matiere-listes">
-  <section class="pan">
-    <div class="archive">
-      <label class="masque" for="recherche-fiches">Chercher une fiche</label>
-      <input type="search" id="recherche-fiches" class="recherche" placeholder="Chercher une fiche…"
+  <!-- Chercher et choisir sa matière valent pour les DEUX listes, donc au-dessus
+       de la bascule et pas dedans. Un champ par onglet obligeait à retaper le
+       même mot après avoir changé de côté — et à découvrir en changeant que ce
+       qu'on cherchait était de l'autre bord.
+
+       La rangée de matières est aussi la liste des matières : c'est là qu'on
+       vient voir ce qu'on a, et d'où l'on entre dans l'une d'elles. -->
+  <!-- Chercher, choisir sa matière, choisir son onglet : trois gestes de la
+       même question, donc serrés ensemble. L'écran espace ses sections ; eux
+       forment un seul bloc de commandes au-dessus de la liste.
+
+       Fiches et contrôles ne se cherchent pas dans le même geste — on relit
+       une fiche, on passe un contrôle une fois — mais on les cherche avec le
+       même mot. D'où une recherche pour les deux, et une bascule pour n'en
+       montrer qu'un. -->
+  <div class="trouver">
+    <div class="chercher" id="chercher" hidden>
+      <label class="masque" for="recherche">Chercher une fiche ou un contrôle</label>
+      <input type="search" id="recherche" class="recherche"
+             placeholder="Chercher une fiche, un contrôle…"
              autocomplete="off" enterkeyhint="search">
-      <div class="filtres" id="filtres-fiches" role="group" aria-label="Filtrer par matière"></div>
+    </div>
+
+    <div class="filtres" id="filtres" role="group" aria-label="Choisir une matière" hidden></div>
+
+    <div class="bascule" id="bascule-archives" role="tablist"
+         aria-label="Fiches ou contrôles blancs">
+      <button type="button" class="bascule-cote" id="onglet-fiches" role="tab"
+              aria-selected="true" aria-controls="pan-mes-fiches">
+        Fiches<span class="bascule-compte" id="compte-onglet-fiches"></span>
+      </button>
+      <button type="button" class="bascule-cote" id="onglet-controles" role="tab"
+              aria-selected="false" aria-controls="pan-mes-controles">
+        Contrôles blancs<span class="bascule-compte" id="compte-onglet-controles"></span>
+      </button>
+    </div>
+  </div>
+
+  <!-- On fabrique depuis sa liste. C'est là qu'on cherche une fiche sur le
+       chapitre 4, qu'on ne la trouve pas, et qu'on veut l'écrire — pas depuis
+       un carré de la page d'accueil qui promettait de montrer les siennes. Le
+       bouton dit ce qu'il fabrique, selon l'onglet ouvert. -->
+  <div class="fabriquer">
+    <button type="button" class="secondaire" id="bouton-fabriquer"></button>
+    <p class="aide" id="aide-fabriquer"></p>
+  </div>
+
+  <div class="matiere-listes">
+  <section class="pan" id="pan-mes-fiches" role="tabpanel" aria-labelledby="onglet-fiches">
+    <div class="archive">
       <h2 class="pan-titre" id="titre-fiches">Ses fiches</h2>
       <ul class="archive-liste" id="liste-mes-fiches"></ul>
       <button type="button" class="archive-plus" id="plus-fiches" hidden></button>
@@ -445,12 +913,9 @@
     </div>
   </section>
 
-  <section class="pan">
+  <section class="pan" id="pan-mes-controles" role="tabpanel"
+           aria-labelledby="onglet-controles" hidden>
     <div class="archive">
-      <label class="masque" for="recherche-controles">Chercher un contrôle blanc</label>
-      <input type="search" id="recherche-controles" class="recherche" placeholder="Chercher un contrôle…"
-             autocomplete="off" enterkeyhint="search">
-      <div class="filtres" id="filtres-controles" role="group" aria-label="Filtrer par matière"></div>
       <h2 class="pan-titre" id="titre-controles">Ses contrôles blancs</h2>
       <ul class="archive-liste" id="liste-mes-controles"></ul>
       <button type="button" class="archive-plus" id="plus-controles" hidden></button>
@@ -461,24 +926,54 @@
 </section>
 
 <!-- ÉTAPE 1a — le contexte -->
+<!-- Plus la première marche du parcours : on va droit aux photos, et cet écran
+     ne s'ouvre que pour corriger ce qui est écrit sur la ligne de contexte. -->
 <section id="ecran-contexte" class="ecran" hidden>
-  <p class="etape">Étape 1 sur 5</p>
-  <h2>C’est quoi, ce contrôle ?</h2>
+  <p class="etape">Ce cours</p>
+  <!-- « C'est quoi, ce contrôle ? » supposait qu'il y en avait un, et posait
+       d'office une date à sept jours que personne n'avait choisie. On
+       photographie aussi un cours pour en avoir la fiche, sans rien qui tombe :
+       l'échéance fantôme entrait alors dans l'agenda et déclenchait un rappel
+       la veille d'un contrôle qui n'existe pas. La question porte donc sur le
+       COURS, et le contrôle est une chose qu'on ajoute si elle est vraie. -->
+  <h2>C’est quoi, ce cours ?</h2>
   <label for="champ-niveau">Ta classe</label>
   <select id="champ-niveau"></select>
   <label for="champ-matiere">La matière</label>
   <select id="champ-matiere"></select>
-  <label for="champ-date">La date du contrôle</label>
-  <input type="date" id="champ-date">
-  <p class="aide" id="aide-date">C’est elle qui rythme tout le reste.</p>
+
+  <label class="coche" for="champ-a-controle">
+    <input type="checkbox" id="champ-a-controle">
+    <span>Il y a un contrôle prévu</span>
+  </label>
+
+  <div id="bloc-date" hidden>
+    <label for="champ-date">La date du contrôle</label>
+    <input type="date" id="champ-date">
+    <p class="aide" id="aide-date">Elle sert à l’agenda, au décompte des jours et au rappel de la veille.</p>
+  </div>
+
   <button type="button" class="principal" id="bouton-vers-photos">Continuer</button>
 </section>
 
 <!-- ÉTAPE 1b — les photos -->
 <section id="ecran-photos" class="ecran" hidden>
-  <p class="etape">Étape 2 sur 5</p>
+  <p class="etape">Étape 1 sur 3</p>
   <h2>Photographie ton cours</h2>
   <p class="chapeau">Toutes les pages qui tombent au contrôle. Écriture à la main, pas de souci.</p>
+
+  <!-- Ce qu'on est en train d'enregistrer. L'écran de contexte ne barre plus le
+       passage : sans cette ligne, la matière deviendrait invisible, et elle
+       décide du classement du cours comme du format du contrôle blanc. -->
+  <button type="button" class="contexte-resume" id="resume-contexte" hidden>
+    <span class="contexte-valeurs" id="contexte-valeurs">
+      <!-- La matière au-dessus : c'est elle qui se trompe, et c'est elle qui
+           décide du classement du cours et du format du contrôle blanc. -->
+      <span class="contexte-matiere" id="contexte-matiere"></span>
+      <span class="contexte-detail" id="contexte-detail"></span>
+    </span>
+    <span class="contexte-changer">Changer</span>
+  </button>
 
   <label for="champ-photos" class="zone-photos" id="zone-photos">
     <span class="zone-photos-icone" aria-hidden="true">＋</span>
@@ -488,6 +983,11 @@
   <input type="file" id="champ-photos" accept="image/*" multiple hidden>
 
   <ul id="liste-photos" class="vignettes"></ul>
+  <!-- Ce que le modèle n'a pas pu lire, quand il n'a rien pu lire du tout. Ça
+       reste à l'écran tant que l'élève n'a pas refait ses photos : c'est
+       exactement le moment où il décide de recommencer ou de laisser tomber. -->
+  <div id="alerte-relecture" class="alerte" hidden></div>
+  <p class="aide reste-pages" id="reste-pages" hidden></p>
   <p class="aide" id="aide-ordre" hidden>L’ordre compte : c’est celui de ton cours. Tire la poignée d’une page pour la déplacer.</p>
   <p class="masque" id="annonce-photos" role="status" aria-live="polite"></p>
 
@@ -497,11 +997,31 @@
 
 <!-- ÉTAPE 2 — confirmer le périmètre -->
 <section id="ecran-perimetre" class="ecran" hidden>
-  <p class="etape">Étape 3 sur 5</p>
+  <p class="etape">Étape 2 sur 3</p>
   <h2 id="titre-perimetre">J’ai repéré 1 chapitre.</h2>
   <p class="chapeau">C’est bien tout ce qui tombe au contrôle ?</p>
 
   <div id="alerte-photos" class="alerte" hidden></div>
+
+  <!-- Ce qui a été bien lu, mais qui paraît faux. Passe avant les doutes : un
+       mot mal lu, l'élève le rectifie en deux secondes ; une ligne fausse dans
+       son cours, il l'apprend par cœur et la ressort le jour du contrôle.
+       On ne corrige rien de soi-même — le cours reste celui du professeur. -->
+  <section id="a-verifier" class="doutes a-verifier" hidden>
+    <h3 id="a-verifier-titre">Une ligne à vérifier dans ton cours</h3>
+    <p class="doutes-mot">Je ne change rien à ton cours : c'est celui de ton
+      professeur. Mais ça, ça vaut le coup de le lui redemander.</p>
+    <ul id="liste-a-verifier"></ul>
+  </section>
+
+  <!-- Ce que le modèle n'a pas lu avec certitude. Deux au maximum : c'est
+       l'élève qui sait lire son écriture, mais il n'a pas cinq minutes. -->
+  <section id="doutes" class="doutes" hidden>
+    <h3 id="doutes-titre">Un mot dont je ne suis pas sûr</h3>
+    <p class="doutes-mot">Ta fiche et ton contrôle partiront de ce que j’ai lu. Autant
+      que ce soit juste.</p>
+    <ul id="liste-doutes"></ul>
+  </section>
 
   <ul id="liste-chapitres" class="chapitres"></ul>
 
@@ -509,19 +1029,17 @@
   <button type="button" class="discret" id="bouton-plus-de-photos">Il manque des pages, j’en ajoute</button>
 </section>
 
-<!-- ÉTAPE 3 — le carrefour -->
-<section id="ecran-carrefour" class="ecran" hidden>
-  <p class="etape">Étape 4 sur 5</p>
-  <h2>Par quoi tu commences ?</h2>
-  <p class="chapeau">Les deux marchent. Dans les deux cas tu finiras par passer le contrôle blanc.</p>
-  <div id="cases-carrefour" class="carrefour"></div>
-</section>
-
 <!-- Fiche (générale ou ciblée) -->
 <section id="ecran-fiche" class="ecran ecran-fiche" hidden>
   <p class="etape" id="etiquette-fiche">Fiche de révision</p>
   <h2 id="titre-fiche">Fiche</h2>
   <p class="fiche-souffle" id="fiche-souffle"></p>
+
+  <!-- LE SOMMAIRE. La fiche ne disait jamais ce qu'elle contenait : le paquet
+       de cartes obligeait à le découvrir en glissant, et la colonne à faire
+       défiler. Trois lignes en tête, et chacune y mène. C'est ce qu'un journal
+       met en une et ce qu'un manuel met en page 3. -->
+  <nav class="sommaire-fiche" id="sommaire-fiche" aria-label="Les notions de cette fiche" hidden></nav>
 
   <button type="button" class="reprise-lecture" id="reprise-lecture" hidden></button>
 
@@ -538,16 +1056,54 @@
 
   <div class="fiche-pied">
     <button type="button" class="lien-outil" id="bouton-tout-afficher">Tout afficher d’un coup</button>
+    <button type="button" class="lien-outil" id="bouton-imprimer">Imprimer ma fiche</button>
   </div>
 </section>
 
+
 <!-- ÉTAPE 4 — le contrôle blanc -->
+<!-- L'ATELIER — sur quel cours ? Un seul écran pour les deux outils : ils
+     posent la même question, et deux copies auraient divergé à la première
+     retouche. Le titre, la phrase et le bouton changent selon l'outil. -->
+<section id="ecran-atelier" class="ecran ecran-atelier" hidden>
+  <p class="etape" id="atelier-etiquette"></p>
+  <h2 id="atelier-titre"></h2>
+  <p class="chapeau" id="atelier-chapeau"></p>
+
+  <label for="atelier-matiere">La matière</label>
+  <select id="atelier-matiere"></select>
+
+  <p class="atelier-etiquette-champ">Les chapitres</p>
+  <div class="atelier-chapitres" id="atelier-chapitres"></div>
+
+  <p class="aide" id="atelier-aide">Tout est coché : décoche ce que tu ne révises pas.</p>
+  <button type="button" class="principal" id="bouton-lancer-atelier"></button>
+
+  <!-- LA PORTE VERS L'APPAREIL PHOTO.
+       Cet écran ne montre que les cours DÉJÀ photographiés — c'est sa raison
+       d'être, tout sort des pages de l'élève. Mais pour tout autre cours il
+       était un cul-de-sac : celui qui vient chercher une fiche sur le chapitre
+       de demain trouve une liste où il n'est pas, et rien qui dise comment l'y
+       mettre. Il fallait ressortir, retrouver « Ajouter un cours », et
+       revenir. -->
+  <div class="atelier-ailleurs">
+    <p>Ton cours n’est pas dans la liste ?</p>
+    <button type="button" class="secondaire" id="bouton-atelier-photos">
+      Photographier un cours
+    </button>
+  </div>
+</section>
+
 <section id="ecran-controle" class="ecran ecran-plein" hidden>
   <div class="barre-controle">
     <span id="progression-controle" class="progression">Question 1 sur 5</span>
-    <span id="chrono" class="chrono" role="timer" aria-live="off">--:--</span>
   </div>
-  <div class="jauge"><div id="jauge-remplie"></div></div>
+
+  <!-- Le fil des questions. Il remplace la jauge, qui disait seulement à quelle
+       fraction on en était : celui-ci dit la même chose, plus lesquelles sont
+       déjà répondues, ET sert à s'y déplacer. Trois informations et une
+       commande dans l'objet qui n'en portait qu'une. -->
+  <nav class="fil" id="fil-questions" aria-label="Les questions du contrôle"></nav>
 
   <p class="partie" id="partie-question"></p>
   <blockquote id="document-question" class="document" hidden></blockquote>
@@ -556,14 +1112,18 @@
   <label for="champ-reponse" class="masque">Ta réponse</label>
   <textarea id="champ-reponse" rows="8" placeholder="Réponds comme au contrôle : rédige."></textarea>
 
-  <button type="button" class="principal" id="bouton-question-suivante">Valider et continuer</button>
+  <p class="aide aide-alerte" id="reste-sans-reponse" hidden></p>
+  <div class="pas-de-controle">
+    <button type="button" class="secondaire" id="bouton-question-precedente" hidden>← Précédente</button>
+    <button type="button" class="principal" id="bouton-question-suivante">Suivante →</button>
+  </div>
   <button type="button" class="signalement" id="bouton-signaler">Cette question me semble fausse</button>
-  <p class="aide">Pas de retour en arrière, comme le jour J.</p>
+  <p class="aide">Tu peux revenir sur une question et la corriger tant que tu n’as pas rendu.</p>
 </section>
 
 <!-- ÉTAPE 5 — la correction -->
 <section id="ecran-correction" class="ecran" hidden>
-  <p class="etape">Étape 5 sur 5</p>
+  <p class="etape">Étape 3 sur 3</p>
   <h2>Ta correction</h2>
   <p class="chapeau" id="mot-de-fin"></p>
 
@@ -587,6 +1147,25 @@
 
   <ul id="liste-etapes" class="etapes"></ul>
 
+  <!-- Ce qu'on a déjà fait dans cette matière, ouvrable depuis ici.
+       La liste d'étapes au-dessus dit « Fiche générale lue » et « 0 contrôle
+       blanc passé » : c'est un état, pas une porte. L'élève qui revient sur sa
+       séance veut relire sa fiche, pas apprendre qu'elle existe — il devait
+       ressortir, ouvrir sa page, puis la matière. Les deux panneaux restent
+       cachés tant qu'il n'y a rien dedans. -->
+  <section class="pan pan-deja" id="pan-deja-fiches" hidden>
+    <div class="pan-tete">
+      <h2 class="pan-titre">Tes fiches dans cette matière</h2>
+      <button type="button" class="pan-lien" id="tout-voir-matiere" hidden></button>
+    </div>
+    <ul class="archive-liste" id="liste-deja-fiches"></ul>
+  </section>
+
+  <section class="pan pan-deja" id="pan-deja-controles" hidden>
+    <h2 class="pan-titre">Tes contrôles blancs dans cette matière</h2>
+    <ul class="archive-liste" id="liste-deja-controles"></ul>
+  </section>
+
   <div class="lien-reprise">
     <p class="lien-reprise-titre">Garde ce lien</p>
     <p class="lien-reprise-aide">C’est lui qui retrouve ton cours et tes résultats. Envoie-le-toi.</p>
@@ -600,6 +1179,14 @@
 
 </main>
 
+<!-- La fiche sur papier. HORS de « main », qui disparaît à l'impression avec
+     tout le reste de l'application — la feuille y était, et sortait blanche.
+     Une feuille bâtie à part, pas le paquet de cartes déguisé : les cartes
+     coupent une partie en deux quand la liste est longue, répètent leur titre à
+     chaque morceau, et cachent la phrase à retenir derrière un « Tu te
+     souviens ? ». Rien de tout ça ne veut dire quoi que ce soit sur papier. -->
+<div id="fiche-papier" class="papier" aria-hidden="true"></div>
+
 <!-- Surcouche d’attente -->
 <div id="attente" class="attente" hidden aria-live="polite">
   <div class="attente-boite">
@@ -610,11 +1197,39 @@
 </div>
 
 <!-- Messages -->
+<!-- Cliquable parce qu'un message persistant doit pouvoir être écarté : les
+     autres s'effacent seuls, et un clic sur eux ne coûte rien. -->
 <div id="message" class="message" hidden role="status"></div>
 
 <!-- Le cahier de l’élève, en grand.
      Les pages ne sortent jamais du téléphone : elles sont relues depuis le
      stockage du navigateur, jamais redemandées au serveur. -->
+<!-- L'aperçu au survol d'une date occupée : ce que sera l'épreuve, en une
+     ligne par contrôle. Il vit hors des écrans pour la même raison que la fiche
+     du jour — « position: fixed » se calerait sinon sur une section qui porte
+     un transform — et il est unique : un aperçu par case en ferait trente et un
+     à tenir à jour. -->
+<div class="apercu-jour" id="apercu-jour" role="tooltip" hidden></div>
+
+<!-- La fiche du jour. Elle ne vit pas sous le calendrier — où elle poussait la
+   grille vers le haut à chaque clic — mais sur le côté droit de la page, à
+   hauteur constante. On y lit ce qui est déjà posé ce jour-là, et on y ajoute
+   un contrôle.
+
+   Elle est posée hors de « ecran-espace », à côté de la visionneuse : la
+   section porte un transform, ce qui en fait le bloc conteneur des positions
+   fixes. Dedans, « right: 0 » collait le tiroir au bord de la colonne de
+   lecture et non à celui de la page. -->
+<aside class="fiche-jour" id="fiche-jour" hidden aria-label="Le jour choisi">
+  <div class="fiche-jour-tete">
+    <p class="fiche-jour-date" id="fiche-jour-date"></p>
+    <button type="button" class="fiche-jour-fermer" id="fermer-fiche-jour"
+            aria-label="Fermer la fiche du jour">×</button>
+  </div>
+  <div class="jour-detail" id="jour-detail"></div>
+</aside>
+
+
 <div id="visionneuse" class="visionneuse" hidden>
   <div class="visionneuse-barre">
     <span id="legende-page" class="legende-page"></span>
@@ -628,6 +1243,38 @@
 </div>
 
 <!-- Boîte de dialogue de signalement -->
+<!-- LA FEUILLE DES MATIÈRES.
+     Douze matières, chacune dans sa teinte, avec son code court à gauche — le
+     même que dans les archives et sur les puces de filtre : une matière garde
+     sa couleur et ses trois lettres partout dans le produit. Elle monte du bas
+     sur un téléphone, là où est le pouce, et se pose au milieu sur un écran
+     large. C'est un « dialog » natif : Échap, le clic à côté et le piège au
+     clavier sont gratuits, et corrects. -->
+<dialog id="feuille-matieres" class="feuille" aria-labelledby="titre-matieres">
+  <div class="feuille-tete">
+    <h3 class="feuille-titre" id="titre-matieres">Tes matières</h3>
+    <button type="button" class="feuille-fermer" id="fermer-matieres" aria-label="Fermer">✕</button>
+  </div>
+  <div class="feuille-corps">
+    <div class="matieres-liste" id="matieres-liste"></div>
+  </div>
+</dialog>
+
+<!-- Ce qui ne se rattrape pas se demande. Une seule boîte pour tous ces cas —
+     supprimer une fiche, quitter un contrôle en cours — parce qu'ils posent la
+     même question et méritent la même forme. Ce qui change, c'est ce qu'on dit
+     PARTIR : un contrôle et une fiche n'emportent pas la même chose. -->
+<dialog id="dialogue-confirmer">
+  <form method="dialog">
+    <h3 id="titre-confirmer"></h3>
+    <p class="aide" id="mot-confirmer"></p>
+    <menu>
+      <button value="non" class="discret">Annuler</button>
+      <button value="oui" class="secondaire bouton-danger" id="oui-confirmer">Confirmer</button>
+    </menu>
+  </form>
+</dialog>
+
 <dialog id="dialogue-signalement">
   <form method="dialog">
     <h3>Qu’est-ce qui ne va pas ?</h3>

@@ -52,7 +52,9 @@ CREATE TABLE IF NOT EXISTS usages (
     tokens_entree  INTEGER DEFAULT 0,
     tokens_sortie  INTEGER DEFAULT 0,
     cache_ecriture INTEGER DEFAULT 0,
-    cache_lecture  INTEGER DEFAULT 0
+    cache_lecture  INTEGER DEFAULT 0,
+    modele         TEXT NOT NULL DEFAULT '',
+    quantite       INTEGER NOT NULL DEFAULT 1
 );
 CREATE INDEX IF NOT EXISTS idx_usages_session ON usages (session_id, action, jour);
 
@@ -73,6 +75,13 @@ CREATE TABLE IF NOT EXISTS comptes (
     mot_de_passe  TEXT NOT NULL DEFAULT '',
     prenom        TEXT NOT NULL DEFAULT '',
     niveau        TEXT NOT NULL DEFAULT '',
+    -- Ce que l'élève a déclaré de son âge, et la date de sa déclaration. Ce
+    -- n'est pas sa date de naissance : on ne la demande pas, et une tranche
+    -- suffit à savoir quelle règle s'applique. En dessous de 15 ans, son seul
+    -- consentement ne vaut pas (article 8 du RGPD) ; la date dit quand il a
+    -- déclaré avoir l'accord de ses parents. Une case sans date ne prouve rien.
+    majeur_15     INTEGER NOT NULL DEFAULT 0,
+    accord_le     TEXT NOT NULL DEFAULT '',
     cree_le       TEXT NOT NULL,
     vu_le         TEXT NOT NULL
 );
@@ -118,11 +127,74 @@ CREATE TABLE IF NOT EXISTS jetons (
 );
 CREATE INDEX IF NOT EXISTS idx_jetons_compte ON jetons (compte_id);
 
+-- Le classeur de l'élève : ses séances, gardées côté serveur pour qu'un compte
+-- tienne sa promesse — se connecter ailleurs et retrouver ses affaires.
+--
+-- Une ligne = une séance entière, telle que le navigateur la garde. Pas de
+-- fusion champ par champ : la plus récente écrase, à la milliseconde près
+-- (maj_le, UTC). C'est un élève sur un ou deux appareils, qui travaille
+-- rarement sur les deux en même temps ; une vraie fusion coûterait des
+-- semaines et se paierait en pertes silencieuses.
+-- Deux horodatages, et ils ne servent pas à la même chose :
+--   maj_le   vient du NAVIGATEUR et décide qui gagne entre deux appareils ;
+--   range_le vient du SERVEUR et sert à répondre « qu'est-ce qui a bougé
+--            depuis ma dernière visite ? ».
+-- Les confondre paraît marcher tant que les horloges sont d'accord, puis fait
+-- sauter des séances en silence chez l'élève dont le téléphone a dix minutes
+-- d'avance. Un seul réveil de plus, et son travail n'est jamais redescendu.
+CREATE TABLE IF NOT EXISTS classeur (
+    compte_id TEXT NOT NULL,
+    seance_id TEXT NOT NULL,
+    contenu   TEXT NOT NULL,
+    maj_le    TEXT NOT NULL,
+    range_le  TEXT NOT NULL DEFAULT '',
+    PRIMARY KEY (compte_id, seance_id)
+);
+CREATE INDEX IF NOT EXISTS idx_classeur_range ON classeur (compte_id, range_le);
+
+-- L'agenda : les contrôles à venir, que l'élève saisit à la main. Ce n'est pas
+-- une séance, mais c'est son travail au même titre — le perdre en changeant de
+-- téléphone ferait exactement la même impression.
+CREATE TABLE IF NOT EXISTS agenda (
+    compte_id TEXT PRIMARY KEY,
+    contenu   TEXT NOT NULL,
+    maj_le    TEXT NOT NULL,
+    range_le  TEXT NOT NULL DEFAULT ''
+);
+
+-- À qui envoyer « contrôle d'espagnol demain ». Une ligne par navigateur
+-- abonné : le même élève peut avoir son téléphone et la tablette de la maison.
+-- « endpoint » est l'adresse que le service de push (Apple, Google) nous donne
+-- pour ce navigateur-là ; c'est elle qui identifie l'abonnement, pas le compte.
+CREATE TABLE IF NOT EXISTS abonnements_push (
+    endpoint   TEXT PRIMARY KEY,
+    compte_id  TEXT NOT NULL,
+    p256dh     TEXT NOT NULL,
+    auth       TEXT NOT NULL,
+    cree_le    TEXT NOT NULL
+);
+CREATE INDEX IF NOT EXISTS idx_push_compte ON abonnements_push (compte_id);
+
+-- Ce qui a déjà été annoncé, pour ne pas l'annoncer deux fois. La clé est le
+-- jour du contrôle ET sa matière : deux contrôles le même jour font deux
+-- rappels, et un redémarrage du serveur n'en renvoie aucun.
+CREATE TABLE IF NOT EXISTS rappels_envoyes (
+    compte_id TEXT NOT NULL,
+    jour      TEXT NOT NULL,
+    matiere   TEXT NOT NULL,
+    envoye_le TEXT NOT NULL,
+    PRIMARY KEY (compte_id, jour, matiere)
+);
+
 CREATE TABLE IF NOT EXISTS corriges (
     controle_id TEXT PRIMARY KEY,
     session_id  TEXT NOT NULL,
     contenu     TEXT NOT NULL,
-    cree_le     TEXT NOT NULL
+    cree_le     TEXT NOT NULL,
+    -- Quand la copie a été corrigée. Vide tant qu'elle ne l'a pas été : c'est
+    -- ce qui empêche de corriger deux fois le même contrôle (voir
+    -- marquer_corrige) — la correction est le seul appel payant sans plafond.
+    rendu_le    TEXT NOT NULL DEFAULT ''
 );
 """
 
@@ -135,6 +207,16 @@ def aujourdhui() -> str:
     return datetime.now(timezone.utc).date().isoformat()
 
 
+def maintenant_precis() -> str:
+    """À la microseconde : deux séances rangées dans la même seconde doivent
+    rester distinctes, sinon la seconde ne redescend jamais."""
+    return datetime.now(timezone.utc).isoformat()
+
+
+def mois_courant() -> str:
+    return datetime.now(timezone.utc).strftime("%Y-%m")
+
+
 def _init(conn: sqlite3.Connection) -> None:
     conn.executescript(SCHEMA)
     # Les séances d'avant les comptes n'ont pas de colonne compte_id.
@@ -143,6 +225,21 @@ def _init(conn: sqlite3.Connection) -> None:
     if "compte_id" not in colonnes:
         conn.execute("ALTER TABLE sessions ADD COLUMN compte_id TEXT")
         conn.execute("CREATE INDEX IF NOT EXISTS idx_sessions_compte ON sessions (compte_id)")
+    # Les usages d'avant la comparaison de modèles ne disent pas lequel a servi.
+    usages = {ligne[1] for ligne in conn.execute("PRAGMA table_info(usages)")}
+    if usages and "modele" not in usages:
+        conn.execute("ALTER TABLE usages ADD COLUMN modele TEXT NOT NULL DEFAULT ''")
+    # Ce que l'appel a consommé dans son unité : des pages pour l'analyse, un
+    # appel pour tout le reste. Les usages d'avant comptaient pour un.
+    if usages and "quantite" not in usages:
+        conn.execute("ALTER TABLE usages ADD COLUMN quantite INTEGER NOT NULL DEFAULT 1")
+    for table in ("classeur", "agenda"):
+        colonnes_t = {ligne[1] for ligne in conn.execute(f"PRAGMA table_info({table})")}
+        if colonnes_t and "range_le" not in colonnes_t:
+            conn.execute(f"ALTER TABLE {table} ADD COLUMN range_le TEXT NOT NULL DEFAULT ''")
+            # Les lignes d'avant n'en ont pas : on leur donne leur maj_le, ce qui
+            # les fait redescendre une fois de trop plutôt que pas du tout.
+            conn.execute(f"UPDATE {table} SET range_le = maj_le WHERE range_le = ''")
     demandes = {ligne[1] for ligne in conn.execute("PRAGMA table_info(demandes_code)")}
     if demandes and "source" not in demandes:
         conn.execute("ALTER TABLE demandes_code ADD COLUMN source TEXT NOT NULL DEFAULT ''")
@@ -150,10 +247,20 @@ def _init(conn: sqlite3.Connection) -> None:
     # Les comptes ouverts avant le mot de passe n'en ont pas. Ils gardent une
     # empreinte vide : impossible à deviner (aucun mot de passe ne s'y compare),
     # et « mot de passe oublié » leur en donne un.
+    # Les corrigés d'avant ne savent pas si leur copie a déjà été corrigée. Ils
+    # partent de « pas encore » : au pire une copie déjà rendue peut l'être une
+    # seconde fois, ce qui est exactement ce qui se passait avant.
+    corriges = {ligne[1] for ligne in conn.execute("PRAGMA table_info(corriges)")}
+    if corriges and "rendu_le" not in corriges:
+        conn.execute("ALTER TABLE corriges ADD COLUMN rendu_le TEXT NOT NULL DEFAULT ''")
     comptes = {ligne[1] for ligne in conn.execute("PRAGMA table_info(comptes)")}
-    for colonne in ("mot_de_passe", "prenom", "niveau"):
+    for colonne in ("mot_de_passe", "prenom", "niveau", "accord_le"):
         if comptes and colonne not in comptes:
             conn.execute(f"ALTER TABLE comptes ADD COLUMN {colonne} TEXT NOT NULL DEFAULT ''")
+    # Les comptes ouverts avant la question restent à 0 : on ne sait pas leur
+    # âge, et prétendre le contraire serait pire que l'ignorer.
+    if comptes and "majeur_15" not in comptes:
+        conn.execute("ALTER TABLE comptes ADD COLUMN majeur_15 INTEGER NOT NULL DEFAULT 0")
     conn.commit()
 
 
@@ -321,7 +428,12 @@ def verifier_forme_mot_de_passe(clair: str, email: str = "", prenom: str = "") -
         raise ErreurAuth("Ce mot de passe est trop courant. Trouve autre chose.", "mdp")
     if prenom and len(prenom) >= 3 and prenom.lower() in bas:
         raise ErreurAuth("Évite ton prénom dans ton mot de passe.", "mdp")
-    if email and email.split("@")[0].lower() in bas:
+    # La même garde que pour le prénom, qui manquait ici : sans elle, une adresse
+    # « jp@… » interdit tout mot de passe contenant « jp », et « a@… » tout mot de
+    # passe contenant un « a » — c'est-à-dire presque tous. L'élève lit « évite
+    # ton adresse mail dans ton mot de passe » sans comprendre, et renonce.
+    debut = email.split("@")[0].lower() if email else ""
+    if len(debut) >= 3 and debut in bas:
         raise ErreurAuth("Évite ton adresse mail dans ton mot de passe.", "mdp")
     return clair
 
@@ -472,7 +584,8 @@ def nettoyer_prenom(brut: str) -> str:
     return prenom
 
 
-def inscrire(email: str, mot_de_passe: str, prenom: str = "", niveau: str = "") -> str:
+def inscrire(email: str, mot_de_passe: str, prenom: str = "", niveau: str = "",
+             majeur_15: bool = False, accord_parental: bool = False) -> str:
     """Ouvre un compte. Rend son identifiant.
 
     Une adresse déjà inscrite est refusée — et c'est le seul endroit du produit
@@ -481,6 +594,15 @@ def inscrire(email: str, mot_de_passe: str, prenom: str = "", niveau: str = "") 
     et son travail resterait dans l'autre.
     """
     verifier_forme_mot_de_passe(mot_de_passe, email, prenom)
+    # Vérifié ici et pas seulement dans le navigateur : une case cochée côté
+    # client ne coûte rien à contourner, et c'est précisément la trace qu'on
+    # garde. Sans accord, on n'ouvre pas le compte — on ne l'ouvre pas « en
+    # attendant », parce qu'un compte ouvert travaille.
+    if not majeur_15 and not accord_parental:
+        raise ErreurAuth(
+            "En dessous de 15 ans, il faut l'accord de tes parents pour ouvrir un "
+            "compte. Montre-leur la page, et reviens quand ils sont d'accord.",
+            "accord")
     with curseur() as cur:
         cur.execute("SELECT 1 FROM comptes WHERE email = ?", (email,))
         if cur.fetchone():
@@ -489,10 +611,12 @@ def inscrire(email: str, mot_de_passe: str, prenom: str = "", niveau: str = "") 
                 "« mot de passe oublié ».", "existe")
         identifiant = secrets.token_urlsafe(9)
         cur.execute(
-            "INSERT INTO comptes (id, email, mot_de_passe, prenom, niveau, cree_le, vu_le)"
-            " VALUES (?, ?, ?, ?, ?, ?, ?)",
+            "INSERT INTO comptes (id, email, mot_de_passe, prenom, niveau,"
+            " majeur_15, accord_le, cree_le, vu_le) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)",
             (identifiant, email, _hacher_mot_de_passe(mot_de_passe),
              nettoyer_prenom(prenom), (niveau or "").strip()[:16],
+             1 if majeur_15 else 0,
+             "" if majeur_15 else maintenant(),
              maintenant(), maintenant()),
         )
     return identifiant
@@ -643,6 +767,8 @@ def supprimer_compte(compte_id: str) -> None:
         for seance in seances:
             cur.execute("DELETE FROM corriges WHERE session_id = ?", (seance,))
         cur.execute("DELETE FROM sessions WHERE compte_id = ?", (compte_id,))
+        cur.execute("DELETE FROM classeur WHERE compte_id = ?", (compte_id,))
+        cur.execute("DELETE FROM agenda WHERE compte_id = ?", (compte_id,))
         cur.execute("DELETE FROM jetons WHERE compte_id = ?", (compte_id,))
         cur.execute("SELECT email FROM comptes WHERE id = ?", (compte_id,))
         ligne = cur.fetchone()
@@ -651,6 +777,185 @@ def supprimer_compte(compte_id: str) -> None:
             cur.execute("DELETE FROM demandes_code WHERE email = ?", (ligne["email"],))
             cur.execute("DELETE FROM tentatives WHERE email = ?", (ligne["email"],))
         cur.execute("DELETE FROM comptes WHERE id = ?", (compte_id,))
+
+
+# --- Le classeur ------------------------------------------------------------
+#
+# Ce que le serveur garde ici, il ne le gardait pas avant : le cours transcrit,
+# les fiches, les contrôles et les corrections d'un élève identifié. C'est le
+# prix de la promesse du compte, et ça change la ligne au registre des
+# traitements — d'où l'effacement en même temps que le compte, juste au-dessus.
+
+
+def poser_seance(compte_id: str, seance_id: str, contenu: str, maj_le: str) -> bool:
+    """Range une séance, sauf si le serveur en a déjà une plus récente.
+
+    Rend True si elle a été écrite. Le refus n'est pas une erreur : c'est le cas
+    normal quand deux appareils poussent la même séance, et le navigateur qui
+    perd doit simplement reprendre celle du serveur.
+    """
+    with curseur() as cur:
+        cur.execute(
+            "SELECT maj_le FROM classeur WHERE compte_id = ? AND seance_id = ?",
+            (compte_id, seance_id),
+        )
+        ligne = cur.fetchone()
+        if ligne and ligne["maj_le"] >= maj_le:
+            return False
+        range_le = maintenant_precis()
+        cur.execute(
+            "INSERT INTO classeur (compte_id, seance_id, contenu, maj_le, range_le)"
+            " VALUES (?, ?, ?, ?, ?)"
+            " ON CONFLICT(compte_id, seance_id)"
+            " DO UPDATE SET contenu = ?, maj_le = ?, range_le = ?",
+            (compte_id, seance_id, contenu, maj_le, range_le, contenu, maj_le, range_le),
+        )
+        return True
+
+
+def lire_classeur(compte_id: str, depuis: str | None = None) -> list[dict[str, Any]]:
+    """Les séances modifiées depuis cet horodatage. Sans lui, tout le classeur —
+    c'est ce que demande un appareil qui arrive vierge."""
+    with curseur() as cur:
+        if depuis:
+            cur.execute(
+                "SELECT seance_id, contenu, maj_le FROM classeur"
+                " WHERE compte_id = ? AND range_le > ? ORDER BY range_le",
+                (compte_id, depuis),
+            )
+        else:
+            cur.execute(
+                "SELECT seance_id, contenu, maj_le FROM classeur"
+                " WHERE compte_id = ? ORDER BY range_le",
+                (compte_id,),
+            )
+        return [{"id": l["seance_id"], "contenu": l["contenu"], "maj_le": l["maj_le"]}
+                for l in cur.fetchall()]
+
+
+def seance_rangee(compte_id: str, seance_id: str) -> bool:
+    with curseur() as cur:
+        cur.execute("SELECT 1 FROM classeur WHERE compte_id = ? AND seance_id = ?",
+                    (compte_id, seance_id))
+        return cur.fetchone() is not None
+
+
+def compter_seances(compte_id: str) -> int:
+    with curseur() as cur:
+        cur.execute("SELECT COUNT(*) AS n FROM classeur WHERE compte_id = ?", (compte_id,))
+        return int(cur.fetchone()["n"])
+
+
+def lire_agenda(compte_id: str) -> dict[str, str] | None:
+    with curseur() as cur:
+        cur.execute("SELECT contenu, maj_le FROM agenda WHERE compte_id = ?", (compte_id,))
+        ligne = cur.fetchone()
+        return {"contenu": ligne["contenu"], "maj_le": ligne["maj_le"]} if ligne else None
+
+
+# --- Les rappels de contrôle ------------------------------------------------
+
+def abonner_push(compte_id: str, endpoint: str, p256dh: str, auth: str) -> None:
+    """Un navigateur de plus à prévenir.
+
+    L'endpoint est la clé : se réabonner depuis le même navigateur remplace la
+    ligne au lieu d'en ajouter une, sinon un élève qui rouvre l'application
+    finirait par recevoir le même rappel cinq fois.
+    """
+    with curseur() as cur:
+        cur.execute(
+            "INSERT INTO abonnements_push (endpoint, compte_id, p256dh, auth, cree_le)"
+            " VALUES (?, ?, ?, ?, ?)"
+            " ON CONFLICT(endpoint) DO UPDATE SET compte_id = ?, p256dh = ?, auth = ?",
+            (endpoint, compte_id, p256dh, auth, maintenant(), compte_id, p256dh, auth),
+        )
+
+
+def desabonner_push(endpoint: str) -> None:
+    with curseur() as cur:
+        cur.execute("DELETE FROM abonnements_push WHERE endpoint = ?", (endpoint,))
+
+
+def abonnements_du_compte(compte_id: str) -> list[dict[str, str]]:
+    with curseur() as cur:
+        cur.execute(
+            "SELECT endpoint, p256dh, auth FROM abonnements_push WHERE compte_id = ?",
+            (compte_id,),
+        )
+        return [dict(ligne) for ligne in cur.fetchall()]
+
+
+def comptes_abonnes() -> list[str]:
+    """Les comptes qui ont au moins un navigateur abonné.
+
+    C'est par là que commence la tournée des rappels : inutile de lire l'agenda
+    de quelqu'un qu'on ne peut pas prévenir.
+    """
+    with curseur() as cur:
+        cur.execute("SELECT DISTINCT compte_id FROM abonnements_push")
+        return [ligne["compte_id"] for ligne in cur.fetchall()]
+
+
+def rappel_deja_envoye(compte_id: str, jour: str, matiere: str) -> bool:
+    with curseur() as cur:
+        cur.execute(
+            "SELECT 1 FROM rappels_envoyes WHERE compte_id = ? AND jour = ? AND matiere = ?",
+            (compte_id, jour, matiere),
+        )
+        return cur.fetchone() is not None
+
+
+def noter_rappel(compte_id: str, jour: str, matiere: str) -> None:
+    with curseur() as cur:
+        cur.execute(
+            "INSERT OR IGNORE INTO rappels_envoyes (compte_id, jour, matiere, envoye_le)"
+            " VALUES (?, ?, ?, ?)",
+            (compte_id, jour, matiere, maintenant()),
+        )
+
+
+def oublier_rappels_du_jour(jour: str) -> int:
+    """Efface les marques « déjà annoncé » d'une date, pour pouvoir retester.
+
+    Sert à l'outil d'essai : sans ça, la deuxième tentative sur le même contrôle
+    ne part pas, et on croit à une panne alors que c'est la protection contre
+    les doublons qui fait son travail.
+    """
+    with curseur() as cur:
+        cur.execute("DELETE FROM rappels_envoyes WHERE jour = ?", (jour,))
+        return cur.rowcount
+
+
+def purger_rappels(avant_le: str) -> int:
+    """Les rappels d'hier n'ont plus rien à dire. Passé le contrôle, la ligne ne
+    sert qu'à faire grossir la base."""
+    with curseur() as cur:
+        cur.execute("DELETE FROM rappels_envoyes WHERE jour < ?", (avant_le,))
+        return cur.rowcount
+
+
+def poser_agenda(compte_id: str, contenu: str, maj_le: str) -> bool:
+    """Même règle que pour une séance : le plus récent gagne, sans fusion."""
+    with curseur() as cur:
+        cur.execute("SELECT maj_le FROM agenda WHERE compte_id = ?", (compte_id,))
+        ligne = cur.fetchone()
+        if ligne and ligne["maj_le"] >= maj_le:
+            return False
+        range_le = maintenant_precis()
+        cur.execute(
+            "INSERT INTO agenda (compte_id, contenu, maj_le, range_le) VALUES (?, ?, ?, ?)"
+            " ON CONFLICT(compte_id) DO UPDATE SET contenu = ?, maj_le = ?, range_le = ?",
+            (compte_id, contenu, maj_le, range_le, contenu, maj_le, range_le),
+        )
+        return True
+
+
+def oublier_seance(compte_id: str, seance_id: str) -> None:
+    """L'élève efface une séance sur son téléphone : elle doit partir du serveur
+    aussi, sinon la synchronisation suivante la ferait revenir."""
+    with curseur() as cur:
+        cur.execute("DELETE FROM classeur WHERE compte_id = ? AND seance_id = ?",
+                    (compte_id, seance_id))
 
 
 # --- Quotas ----------------------------------------------------------------
@@ -664,27 +969,91 @@ class QuotaDepasse(Exception):
 
 
 def _compte(session_id: str, action: str, jour: str | None) -> int:
+    """Ce que cette séance a consommé, dans l'unité de l'action.
+
+    SUM et non COUNT : une analyse consomme autant de pages qu'elle porte de
+    photos. Pour tout le reste quantite vaut 1, donc la somme est le compte.
+    """
     with curseur() as cur:
         if jour:
             cur.execute(
-                "SELECT COUNT(*) AS n FROM usages WHERE session_id = ? AND action = ? AND jour = ?",
+                "SELECT COALESCE(SUM(quantite), 0) AS n FROM usages"
+                " WHERE session_id = ? AND action = ? AND jour = ?",
                 (session_id, action, jour),
             )
         else:
             cur.execute(
-                "SELECT COUNT(*) AS n FROM usages WHERE session_id = ? AND action = ?",
+                "SELECT COALESCE(SUM(quantite), 0) AS n FROM usages"
+                " WHERE session_id = ? AND action = ?",
                 (session_id, action),
             )
         return int(cur.fetchone()["n"])
 
 
+def _usages_du_mois(compte_id: str, action: str, mois: str) -> int:
+    """Les usages de tout le compte sur le mois, séances confondues.
+
+    C'est là toute la différence avec _compte() : le passage par
+    sessions.compte_id fait qu'ouvrir une nouvelle séance ne remet rien à zéro.
+    Toute séance appartient à un compte (creer_session en exige un), il n'y a
+    donc pas de porte de côté.
+    """
+    with curseur() as cur:
+        cur.execute(
+            "SELECT COALESCE(SUM(u.quantite), 0) AS n FROM usages u"
+            " JOIN sessions s ON s.id = u.session_id"
+            " WHERE s.compte_id = ? AND u.action = ? AND substr(u.jour, 1, 7) = ?",
+            (compte_id, action, mois),
+        )
+        return int(cur.fetchone()["n"])
+
+
+def _compte_du_mois(session_id: str, action: str, mois: str) -> int:
+    with curseur() as cur:
+        cur.execute("SELECT compte_id FROM sessions WHERE id = ?", (session_id,))
+        ligne = cur.fetchone()
+    compte_id = ligne["compte_id"] if ligne else None
+    if compte_id:
+        return _usages_du_mois(compte_id, action, mois)
+    # Une séance d'avant les comptes : faute de compte à qui la rattacher, on la
+    # plafonne sur elle-même. Personne n'en ouvre plus de pareilles.
+    with curseur() as cur:
+        cur.execute(
+            "SELECT COALESCE(SUM(quantite), 0) AS n FROM usages WHERE session_id = ?"
+            " AND action = ? AND substr(jour, 1, 7) = ?",
+            (session_id, action, mois),
+        )
+        return int(cur.fetchone()["n"])
+
+
+def quotas_du_compte(compte_id: str) -> dict[str, dict[str, int]]:
+    """Ce qu'il reste à ce compte ce mois-ci, action par action.
+
+    Sert à l'afficher sur la page perso : mieux vaut voir venir la limite que
+    la découvrir au moment de lancer un contrôle.
+    """
+    mois = mois_courant()
+    return {
+        action: {
+            "plafond": plafond,
+            "restant": max(0, plafond - _usages_du_mois(compte_id, action, mois)),
+        }
+        for action, plafond in config.QUOTAS_MOIS.items()
+    }
+
+
 def etat_quota(session_id: str, action: str) -> dict[str, int]:
     limites = config.QUOTAS.get(action)
+    plafond_mois = config.QUOTAS_MOIS.get(action)
     if not limites:
-        return {"restant_jour": 9999, "restant_session": 9999}
+        return {"restant_jour": 9999, "restant_session": 9999, "restant_mois": 9999}
     return {
         "restant_jour": max(0, limites["jour"] - _compte(session_id, action, aujourdhui())),
         "restant_session": max(0, limites["session"] - _compte(session_id, action, None)),
+        "restant_mois": (
+            max(0, plafond_mois - _compte_du_mois(session_id, action, mois_courant()))
+            if plafond_mois else 9999
+        ),
     }
 
 
@@ -697,40 +1066,150 @@ MESSAGES_QUOTA = {
         "Tu as atteint le nombre de contrôles blancs prévus pour ce cours."
     ),
     ("analyse", "jour"): (
-        "Tu as déjà analysé plusieurs séries de photos aujourd'hui. Reviens demain "
-        "pour en ajouter d'autres."
+        "Ça dépasse tes pages du jour. Retires-en quelques-unes, ou reviens demain."
+    ),
+    # Le seul plafond de séance qu'on puisse atteindre : pour les fiches et les
+    # contrôles, celui du mois est identique ou plus bas, et il est vérifié
+    # avant. Sans cette entrée, l'élève lisait « Limite atteinte pour ce cours »
+    # — vrai, et inutile : il n'apprenait ni le chiffre, ni qu'un deuxième cours
+    # lui rouvre huit pages.
+    ("analyse", "session"): (
+        "Huit pages par cours, c'est le maximum. Garde les plus importantes — "
+        "ou photographie la suite comme un deuxième cours, ça repart de zéro."
     ),
     ("fiche_generale", "jour"): "Tu as déjà généré tes fiches générales du jour. Reviens demain.",
     ("fiche_ciblee", "jour"): "Tu as déjà généré tes fiches ciblées du jour. Reviens demain.",
+    # Le mois, lui, ne se rattrape pas demain : le message doit le dire, et
+    # rappeler que ce qui est déjà fait reste sur la page perso.
+    # Ce message sert dans deux cas : le compteur est à zéro, ou l'envoi est plus
+    # gros que ce qu'il reste. « Tu as tout rentré » serait faux dans le second,
+    # où il reste des pages — il faut qu'il tienne dans les deux.
+    ("analyse", "mois"): (
+        "Ça dépasse tes pages du mois. Retire quelques photos et réessaie : le "
+        "compteur repart le 1er, et les cours déjà rentrés restent là."
+    ),
+    ("fiche_generale", "mois"): (
+        "Tu as fait toutes tes fiches du mois. Celles que tu as déjà sont toujours sur ta page ; "
+        "le compteur repart le 1er."
+    ),
+    ("controle", "mois"): (
+        "Tu as passé tous tes contrôles blancs du mois. Tes corrections restent consultables ; "
+        "le compteur repart le 1er."
+    ),
+    ("fiche_ciblee", "mois"): (
+        "Tu as fait toutes tes fiches ciblées du mois. Le compteur repart le 1er."
+    ),
 }
 
 
-def verifier_quota(session_id: str, action: str) -> None:
+def verifier_quota(session_id: str, action: str, quantite: int = 1) -> None:
+    """quantite : ce que l'appel VA consommer — le nombre de photos pour une
+    analyse. Vérifié avant l'appel, pour refuser ce qui dépasserait plutôt que
+    de laisser passer un dépassement et le constater après."""
+    # Le mois passe en premier : c'est le plafond de l'abonnement, et lui seul
+    # ne se rattrape pas. Annoncer « reviens demain » alors que le mois est
+    # épuisé enverrait l'élève se cogner à la même porte le lendemain.
+    plafond_mois = config.QUOTAS_MOIS.get(action)
+    if plafond_mois and _compte_du_mois(session_id, action, mois_courant()) + quantite > plafond_mois:
+        # Le message dit la limite, pas la marche à suivre : celui qui envoie
+        # douze pages avec trois de libres doit comprendre qu'en envoyer moins
+        # passerait. La quantité restante part avec l'erreur (voir main.py).
+        raise QuotaDepasse(
+            action, "mois",
+            MESSAGES_QUOTA.get((action, "mois"), "Tu as atteint ta limite du mois."),
+        )
     limites = config.QUOTAS.get(action)
     if not limites:
         return
-    if _compte(session_id, action, None) >= limites["session"]:
+    if _compte(session_id, action, None) + quantite > limites["session"]:
         raise QuotaDepasse(
             action, "session",
             MESSAGES_QUOTA.get((action, "session"), "Limite atteinte pour ce cours."),
         )
-    if _compte(session_id, action, aujourdhui()) >= limites["jour"]:
+    if _compte(session_id, action, aujourdhui()) + quantite > limites["jour"]:
         raise QuotaDepasse(
             action, "jour",
             MESSAGES_QUOTA.get((action, "jour"), "Limite atteinte pour aujourd'hui. Reviens demain."),
         )
 
 
-def enregistrer_usage(session_id: str, action: str, usage: dict[str, int] | None = None) -> None:
+# Vérifier puis enregistrer ne fait pas UN geste : entre les deux il y a l'appel
+# au modèle, qui dure des secondes. Deux requêtes lancées en même temps lisaient
+# donc le même compteur avant que l'une ait écrit sa ligne, et passaient toutes
+# les deux. Mesuré : six contrôles blancs acceptés sur un plafond d'UN, et six
+# pages sur un plafond de trois dès que les photos dépassent 1 Mo (au-dessus,
+# Starlette pose le corps sur disque, ce qui rend la main entre la vérification
+# et l'écriture). Ce n'est pas théorique : c'est un double appui sur un réseau
+# lent, ou deux appareils ouverts en même temps — et chaque fuite est payée.
+#
+# La réservation ferme le trou : on vérifie ET on pose la ligne sans lâcher le
+# verrou. La place est prise avant l'appel au modèle ; si l'appel échoue, on la
+# rend (liberer_quota), et l'élève n'est pas débité d'un échec.
+#
+# Ce verrou suffit parce que le Procfile lance UN processus uvicorn. Le jour où
+# on ajoute « --workers », il faudra descendre la réservation dans le SQL (un
+# INSERT ... SELECT conditionnel), un verrou Python ne traversant pas les
+# processus.
+_verrou_quota = threading.Lock()
+
+
+def reserver_quota(session_id: str, action: str, quantite: int = 1) -> int:
+    """Vérifie le quota et retient la place d'un seul tenant.
+
+    Rend l'identifiant de la ligne d'usage, à compléter après l'appel
+    (completer_usage) ou à rendre s'il échoue (liberer_quota).
+    """
+    with _verrou_quota:
+        verifier_quota(session_id, action, quantite)
+        return _ouvrir_usage(session_id, action, quantite)
+
+
+def _ouvrir_usage(session_id: str, action: str, quantite: int) -> int:
+    """La ligne d'usage, posée avant de savoir ce qu'elle aura coûté."""
+    with curseur() as cur:
+        cur.execute(
+            "INSERT INTO usages (session_id, action, jour, horodatage, tokens_entree,"
+            " tokens_sortie, cache_ecriture, cache_lecture, modele, quantite)"
+            " VALUES (?, ?, ?, ?, 0, 0, 0, 0, '', ?)",
+            (session_id, action, aujourdhui(), maintenant(), max(1, quantite)),
+        )
+        return int(cur.lastrowid)
+
+
+def completer_usage(usage_id: int, usage: dict[str, Any] | None = None) -> None:
+    """Les tokens, une fois le modèle revenu. La place, elle, était déjà prise."""
+    usage = usage or {}
+    with curseur() as cur:
+        cur.execute(
+            "UPDATE usages SET tokens_entree = ?, tokens_sortie = ?, cache_ecriture = ?,"
+            " cache_lecture = ?, modele = ? WHERE id = ?",
+            (
+                usage.get("tokens_entree", 0), usage.get("tokens_sortie", 0),
+                usage.get("cache_ecriture", 0), usage.get("cache_lecture", 0),
+                usage.get("modele", ""), usage_id,
+            ),
+        )
+
+
+def liberer_quota(usage_id: int) -> None:
+    """L'appel a échoué : l'élève n'a rien reçu, il ne doit rien payer."""
+    with curseur() as cur:
+        cur.execute("DELETE FROM usages WHERE id = ?", (usage_id,))
+
+
+def enregistrer_usage(session_id: str, action: str, usage: dict[str, Any] | None = None,
+                      quantite: int = 1) -> None:
     usage = usage or {}
     with curseur() as cur:
         cur.execute(
             "INSERT INTO usages (session_id, action, jour, horodatage, tokens_entree,"
-            " tokens_sortie, cache_ecriture, cache_lecture) VALUES (?, ?, ?, ?, ?, ?, ?, ?)",
+            " tokens_sortie, cache_ecriture, cache_lecture, modele, quantite)"
+            " VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
             (
                 session_id, action, aujourdhui(), maintenant(),
                 usage.get("tokens_entree", 0), usage.get("tokens_sortie", 0),
                 usage.get("cache_ecriture", 0), usage.get("cache_lecture", 0),
+                usage.get("modele", ""), max(1, quantite),
             ),
         )
 
@@ -739,14 +1218,25 @@ def enregistrer_usage(session_id: str, action: str, usage: dict[str, int] | None
 
 TYPES_EVENEMENTS = {
     "ouverture",            # le lien a été ouvert
+    "espace",               # la page perso a été ouverte
     "photos_analysees",
     "perimetre_confirme",
-    "chemin_choisi",        # details: {"chemin": "revise" | "teste"}
+    # Le carrefour « je révise / je me teste » a été retiré : la fiche vient
+    # maintenant avec le cours. Le type reste connu pour que les mesures déjà
+    # enregistrées gardent un sens ; plus rien ne l'émet.
+    "chemin_choisi",        # details: {"chemin": "revise" | "teste"} — retiré
+    # Ce qui le remplace : combien passent au contrôle blanc en sortant de leur
+    # fiche. C'est la même question — est-ce que la lecture appelle l'épreuve —
+    # posée après coup plutôt qu'avant que l'élève sache ce qu'il choisit.
+    "teste_depuis_fiche",
     "fiche_generee",        # details: {"type": "generale" | "ciblee", "rang": n}
     "controle_commence",    # details: {"rang": n}
     "controle_termine",
     "question_signalee",
+    "transcription_signalee",  # details: {"chapitre": "..."} — le cours a été mal lu
     "correction_vue",
+    "impression",           # details: {"type": "generale" | "ciblee"} — la fiche part sur papier
+    "suppression",          # details: {"genre": "fiches" | "controles"} — l'élève fait le ménage
 }
 
 
@@ -789,6 +1279,41 @@ def lire_corrige(controle_id: str, session_id: str) -> dict[str, Any] | None:
         )
         ligne = cur.fetchone()
     return json.loads(ligne["contenu"]) if ligne else None
+
+
+def marquer_corrige(controle_id: str, session_id: str) -> bool:
+    """Prend le droit de corriger cette copie, une fois.
+
+    La correction est le seul appel payant sans plafond : elle fait partie du
+    contrôle déjà compté, et faire payer un contrôle sans résultat n'aurait pas
+    de sens. Mais « sans plafond » veut dire sans plafond — rien n'empêchait de
+    rejouer /api/correction sur le même contrôle, à 0,06 $ l'appel, autant de
+    fois qu'on voulait. Un navigateur qui réessaie tout seul sur un réseau de
+    collège suffit à le faire sans mauvaise intention.
+
+    Corriger une fois par contrôle garde la règle (rien de décompté) et ferme le
+    trou : le nombre de corrections d'un mois ne peut plus dépasser le nombre de
+    contrôles, qui est plafonné.
+
+    Rend True si la place était libre — l'UPDATE conditionnel est atomique, donc
+    deux requêtes simultanées ne peuvent pas la prendre toutes les deux.
+    """
+    with curseur() as cur:
+        cur.execute(
+            "UPDATE corriges SET rendu_le = ? WHERE controle_id = ? AND session_id = ?"
+            " AND rendu_le = ''",
+            (maintenant(), controle_id, session_id),
+        )
+        return cur.rowcount > 0
+
+
+def liberer_correction(controle_id: str, session_id: str) -> None:
+    """L'appel a échoué : l'élève n'a pas eu sa correction, il y a encore droit."""
+    with curseur() as cur:
+        cur.execute(
+            "UPDATE corriges SET rendu_le = '' WHERE controle_id = ? AND session_id = ?",
+            (controle_id, session_id),
+        )
 
 
 def purger_corriges_anciens() -> int:
@@ -860,22 +1385,80 @@ def metriques() -> dict[str, Any]:
         cur.execute("SELECT COUNT(*) AS n FROM evenements WHERE type = 'question_signalee'")
         questions_signalees = int(cur.fetchone()["n"])
 
+        # Le coût, par action ET par modèle. Sans le modèle, un essai Sonnet
+        # serait chiffré au tarif Opus et le banc d'essai ne prouverait rien.
         cur.execute(
-            "SELECT action, COUNT(*) AS n, SUM(tokens_entree) AS e, SUM(tokens_sortie) AS s,"
-            " SUM(cache_ecriture) AS ce, SUM(cache_lecture) AS cl FROM usages GROUP BY action"
+            "SELECT action, modele, COUNT(*) AS n, SUM(tokens_entree) AS e,"
+            " SUM(tokens_sortie) AS s, SUM(cache_ecriture) AS ce, SUM(cache_lecture) AS cl"
+            " FROM usages GROUP BY action, modele"
         )
         cout_total = 0.0
         detail_cout = []
+        tarifs_inconnus: set[str] = set()
         for ligne in cur.fetchall():
-            p = config.PRIX_USD_PAR_MTOK
-            cout = (
-                (ligne["e"] or 0) * p["entree"]
-                + (ligne["s"] or 0) * p["sortie"]
-                + (ligne["ce"] or 0) * p["cache_ecriture"]
-                + (ligne["cl"] or 0) * p["cache_lecture"]
-            ) / 1_000_000
+            cout = _cout_usd(ligne, tarifs_inconnus)
             cout_total += cout
-            detail_cout.append({"action": ligne["action"], "appels": ligne["n"], "cout_usd": round(cout, 4)})
+            detail_cout.append({
+                "action": ligne["action"],
+                "modele": ligne["modele"] or "—",
+                "appels": ligne["n"],
+                "cout_usd": round(cout, 4),
+            })
+        detail_cout.sort(key=lambda d: -d["cout_usd"])
+
+        # Le chiffre qui décide du prix de l'abonnement : ce que coûte un compte
+        # sur un mois. Pas le pire cas — la moyenne, et le maximum à côté pour
+        # savoir si les plafonds tiennent.
+        cur.execute(
+            "SELECT s.compte_id AS compte, substr(u.jour, 1, 7) AS mois, u.modele AS modele,"
+            " COUNT(*) AS n, SUM(u.tokens_entree) AS e, SUM(u.tokens_sortie) AS s,"
+            " SUM(u.cache_ecriture) AS ce, SUM(u.cache_lecture) AS cl"
+            " FROM usages u JOIN sessions s ON s.id = u.session_id"
+            " WHERE s.compte_id IS NOT NULL GROUP BY s.compte_id, mois, u.modele"
+        )
+        par_compte_mois: dict[tuple[str, str], float] = {}
+        for ligne in cur.fetchall():
+            cle = (ligne["compte"], ligne["mois"])
+            par_compte_mois[cle] = par_compte_mois.get(cle, 0.0) + _cout_usd(ligne, tarifs_inconnus)
+        couts_mensuels = sorted(par_compte_mois.values())
+
+        # --- Et les mêmes, par ÉLÈVE ----------------------------------------
+        # Tout ce qui précède compte par séance, c'est-à-dire par cours. Un élève
+        # qui ouvre six cours six jours de suite y apparaît comme six cours venus
+        # une fois chacun : zéro « revenu ». Or la question du test est « est-ce
+        # qu'un élève revient », pas « est-ce qu'un cours est rouvert ».
+        cur.execute(
+            "SELECT s.compte_id AS compte, e.jour AS jour FROM evenements e"
+            " JOIN sessions s ON s.id = e.session_id WHERE s.compte_id IS NOT NULL"
+            " GROUP BY s.compte_id, e.jour"
+        )
+        jours_par_compte: dict[str, set[str]] = {}
+        for ligne in cur.fetchall():
+            jours_par_compte.setdefault(ligne["compte"], set()).add(ligne["jour"])
+
+        eleves_actifs = len(jours_par_compte)
+        eleves_revenus = sum(1 for j in jours_par_compte.values() if len(j) >= 2)
+        # Revenir une semaine après la découverte, c'est autre chose que revenir
+        # le lendemain par curiosité : c'est le seul signe qu'un test d'un mois
+        # peut donner d'un usage qui tient.
+        eleves_une_semaine = 0
+        for jours in jours_par_compte.values():
+            if not jours:
+                continue
+            premier = date.fromisoformat(min(jours))
+            if any(date.fromisoformat(j) - premier >= timedelta(days=7) for j in jours):
+                eleves_une_semaine += 1
+        jours_actifs = sorted(len(j) for j in jours_par_compte.values())
+        jours_actifs_median = jours_actifs[len(jours_actifs) // 2] if jours_actifs else 0
+
+        # Combien de cours chacun a rentré : un élève qui en photographie un seul
+        # a essayé ; celui qui en photographie quatre s'en sert.
+        cur.execute(
+            "SELECT compte_id AS compte, COUNT(*) AS n FROM sessions"
+            " WHERE compte_id IS NOT NULL GROUP BY compte_id"
+        )
+        cours_par_eleve = sorted(int(l["n"]) for l in cur.fetchall())
+        eleves_deux_cours = sum(1 for n in cours_par_eleve if n >= 2)
 
         cur.execute("SELECT COUNT(*) AS n FROM sessions")
         sessions_creees = int(cur.fetchone()["n"])
@@ -886,13 +1469,195 @@ def metriques() -> dict[str, Any]:
         "deux_fiches_ou_plus": deux_fiches,
         "revenus_un_autre_jour": revenus,
         "revenus_le_lendemain": revenus_j1,
+        "eleves_actifs": eleves_actifs,
+        "eleves_revenus_un_autre_jour": eleves_revenus,
+        "eleves_revenus_une_semaine_apres": eleves_une_semaine,
+        "jours_actifs_median_par_eleve": jours_actifs_median,
+        "eleves_deux_cours_ou_plus": eleves_deux_cours,
         "controles_termines": controles_termines,
         "questions_signalees": questions_signalees,
         "par_chemin": par_chemin,
         "cout_usd_total": round(cout_total, 4),
         "cout_usd_par_session": round(cout_total / sessions_creees, 4) if sessions_creees else 0.0,
         "detail_cout": detail_cout,
+        "comptes_mois_mesures": len(couts_mensuels),
+        "cout_usd_moyen_compte_mois": (
+            round(sum(couts_mensuels) / len(couts_mensuels), 4) if couts_mensuels else 0.0
+        ),
+        "cout_usd_median_compte_mois": (
+            round(couts_mensuels[len(couts_mensuels) // 2], 4) if couts_mensuels else 0.0
+        ),
+        "cout_usd_max_compte_mois": round(couts_mensuels[-1], 4) if couts_mensuels else 0.0,
+        # Un tarif manquant fausse tout le tableau en silence : on le nomme.
+        "tarifs_inconnus": sorted(tarifs_inconnus),
     }
+
+
+# L'ordre des postes, du plus cher au moins cher dans un parcours ordinaire.
+# Il décide de l'ordre des colonnes ET des couleurs : une teinte suit un poste,
+# jamais son rang du jour, sinon deux captures d'écran prises à une semaine
+# d'écart ne se comparent plus.
+POSTES = ("analyse", "controle", "correction", "fiche_generale", "fiche_ciblee")
+
+NOM_DU_POSTE = {
+    "analyse": "Photos",
+    "controle": "Contrôles",
+    "correction": "Corrections",
+    "fiche_generale": "Fiches",
+    "fiche_ciblee": "Fiches ciblées",
+}
+
+# Ce qu'une ligne d'usage COMPTE, selon le poste. L'analyse se compte en pages
+# (colonne « quantite ») ; tout le reste se compte en appels. Les deux formes,
+# parce qu'un tableau qui affiche « 1 fiches » se lit comme un tableau négligé —
+# et on croit alors moins ses chiffres.
+UNITE_DU_POSTE = {
+    "analyse": ("page", "pages"),
+    "controle": ("contrôle", "contrôles"),
+    "correction": ("correction", "corrections"),
+    "fiche_generale": ("fiche", "fiches"),
+    "fiche_ciblee": ("fiche ciblée", "fiches ciblées"),
+}
+
+
+def unite(poste: str, combien: int) -> str:
+    singulier, pluriel = UNITE_DU_POSTE[poste]
+    return singulier if combien == 1 else pluriel
+
+
+def cout_par_eleve() -> dict[str, Any]:
+    """Ce que chaque élève a consommé, poste par poste, et ce que ça coûte.
+
+    Le tableau de bord donnait la moyenne, la médiane et le maximum par compte :
+    trois nombres qui disent COMBIEN et jamais POURQUOI. Quand l'un d'eux dérape,
+    on ne sait pas s'il faut baisser les pages, les contrôles ou les fiches — or
+    ce sont trois plafonds différents, et les photos font l'essentiel de la note.
+
+    Rendu : une ligne par élève, chaque poste avec sa quantité et son coût, plus
+    les totaux par poste pour savoir où va l'argent dans l'ensemble.
+    """
+    inconnus: set[str] = set()
+    par_compte: dict[str, dict[str, Any]] = {}
+    with curseur() as cur:
+        cur.execute(
+            "SELECT s.compte_id AS compte, u.action AS action, u.modele AS modele,"
+            " COUNT(*) AS appels, SUM(u.quantite) AS quantite,"
+            " SUM(u.tokens_entree) AS e, SUM(u.tokens_sortie) AS s,"
+            " SUM(u.cache_ecriture) AS ce, SUM(u.cache_lecture) AS cl"
+            " FROM usages u JOIN sessions s ON s.id = u.session_id"
+            " WHERE s.compte_id IS NOT NULL"
+            " GROUP BY s.compte_id, u.action, u.modele"
+        )
+        lignes = [dict(ligne) for ligne in cur.fetchall()]
+
+    for ligne in lignes:
+        compte = ligne["compte"]
+        fiche = par_compte.setdefault(compte, {
+            "compte": compte,
+            "postes": {poste: {"quantite": 0, "appels": 0, "cout_usd": 0.0}
+                       for poste in POSTES},
+            "cout_usd": 0.0,
+        })
+        poste = ligne["action"] if ligne["action"] in fiche["postes"] else None
+        if poste is None:
+            continue
+        cout = _cout_usd(ligne, inconnus)
+        # L'analyse se compte en pages : c'est son plafond, et c'est ce qu'un
+        # élève reconnaît. Les autres se comptent en appels.
+        compte_de = (ligne["quantite"] or 0) if poste == "analyse" else ligne["appels"]
+        fiche["postes"][poste]["quantite"] += int(compte_de or 0)
+        fiche["postes"][poste]["appels"] += int(ligne["appels"] or 0)
+        fiche["postes"][poste]["cout_usd"] += cout
+        fiche["cout_usd"] += cout
+
+    eleves = []
+    for compte, fiche in par_compte.items():
+        qui = profil(compte) or {}
+        eleves.append({
+            **fiche,
+            # Le prénom, pas l'adresse : le tableau sert à reconnaître un élève,
+            # pas à l'identifier au-delà de ce qui est nécessaire.
+            "prenom": nettoyer_prenom(qui.get("prenom") or "") or "Sans prénom",
+            "niveau": qui.get("niveau") or "",
+        })
+    eleves.sort(key=lambda e: -e["cout_usd"])
+
+    totaux = {poste: {"quantite": 0, "appels": 0, "cout_usd": 0.0} for poste in POSTES}
+    for eleve in eleves:
+        for poste in POSTES:
+            for cle in ("quantite", "appels", "cout_usd"):
+                totaux[poste][cle] += eleve["postes"][poste][cle]
+    total_general = sum(t["cout_usd"] for t in totaux.values())
+
+    return {
+        "eleves": eleves,
+        "totaux": totaux,
+        "cout_usd_total": total_general,
+        "tarifs_inconnus": sorted(inconnus),
+    }
+
+
+# Ce qu'un élève a le DROIT de consommer en un mois, poste par poste. Les
+# quatre premiers sont des plafonds réglés dans config ; la correction n'en a
+# pas de propre — il y en a une par contrôle, jamais deux, donc le plafond des
+# contrôles est aussi le sien.
+def droits_du_mois() -> dict[str, int]:
+    return {
+        "analyse": config.QUOTAS_MOIS["analyse"],
+        "controle": config.QUOTAS_MOIS["controle"],
+        "correction": config.QUOTAS_MOIS["controle"],
+        "fiche_generale": config.QUOTAS_MOIS["fiche_generale"],
+        "fiche_ciblee": config.QUOTAS_MOIS["fiche_ciblee"],
+    }
+
+
+def plafond_du_mois(totaux: dict[str, Any] | None = None) -> dict[str, Any]:
+    """Ce que coûterait un élève qui consommerait tous ses droits du mois.
+
+    C'est le chiffre qui décide d'un prix d'abonnement : la moyenne dit ce que
+    coûtent les élèves d'aujourd'hui, le plafond dit ce que coûterait le pire
+    d'entre eux si le produit prenait. Un prix fixé sur la moyenne tient tant
+    que personne ne se sert vraiment du produit.
+
+    Le prix d'UNE unité vient des appels réellement facturés ; les quantités
+    viennent des plafonds. Un poste jamais appelé n'a pas de prix mesuré : il
+    est compté pour zéro et nommé à part, sinon un total incomplet passerait
+    pour un total.
+    """
+    if totaux is None:
+        totaux = cout_par_eleve()["totaux"]
+    droits = droits_du_mois()
+
+    lignes, sans_mesure, total = [], [], 0.0
+    for poste in POSTES:
+        volume = totaux[poste]["quantite"]
+        unitaire = (totaux[poste]["cout_usd"] / volume) if volume else 0.0
+        cout = unitaire * droits[poste]
+        total += cout
+        if not volume:
+            sans_mesure.append(poste)
+        lignes.append({
+            "poste": poste,
+            "droits": droits[poste],
+            "unitaire_usd": unitaire,
+            "cout_usd": cout,
+            "mesure": bool(volume),
+        })
+
+    return {"lignes": lignes, "cout_usd": total, "sans_mesure": sans_mesure}
+
+
+def _cout_usd(ligne: Any, inconnus: set[str] | None = None) -> float:
+    """Le coût d'un paquet d'appels, au tarif du modèle qui les a servis."""
+    prix, connu = config.prix_du_modele(ligne["modele"] or "")
+    if not connu and inconnus is not None and (ligne["e"] or ligne["s"]):
+        inconnus.add(ligne["modele"] or "(non enregistré)")
+    return (
+        (ligne["e"] or 0) * prix["entree"]
+        + (ligne["s"] or 0) * prix["sortie"]
+        + (ligne["ce"] or 0) * prix["cache_ecriture"]
+        + (ligne["cl"] or 0) * prix["cache_lecture"]
+    ) / 1_000_000
 
 
 def questions_signalees_detail(limite: int = 50) -> list[dict[str, Any]]:

@@ -74,6 +74,25 @@ def analyse(nombre_photos: int) -> dict[str, Any]:
     return {
         "photos": photos,
         "matiere_detectee": "Histoire-Géographie",
+        # Une ligne fausse dans le cours. C'est le cas rare, mais c'est celui que
+        # la page d'accueil met en avant : la démonstration doit le montrer,
+        # sinon elle contredit la promesse.
+        "a_verifier": [
+            {"page": 0,
+             "ecrit": "L'armistice est signé le 11 novembre 1919.",
+             "probleme": "L'armistice de la Première Guerre mondiale, c'est le "
+                         "11 novembre 1918. 1919, c'est le traité de Versailles, "
+                         "signé le 28 juin.",
+             "plutot": "L'armistice est signé le 11 novembre 1918."},
+        ],
+        # Deux doutes, dont un chiffre : c'est le cas que l'écran doit savoir
+        # montrer, et celui qui coûte le plus cher à laisser passer.
+        "doutes": [
+            {"page": 0, "lu": "environ 700 000 victimes",
+             "pourquoi": "le nombre est écrit serré, entre deux lignes"},
+            {"page": min(1, max(0, len(photos) - 1)), "lu": "Verdun",
+             "pourquoi": "la majuscule ressemble à un W"},
+        ],
         "chapitres": [CHAPITRE],
     }
 
@@ -325,8 +344,8 @@ def controle(
         "titre": ("Contrôle blanc n°2 — " if deuxieme or notions_ciblees else "Contrôle blanc — ")
         + (chapitres[0].get("titre", CHAPITRE["titre"]) if chapitres else CHAPITRE["titre"]),
         "consigne_generale": (
-            "Réponds dans l’ordre, en rédigeant. Tu ne peux pas revenir en arrière, "
-            "comme le jour du contrôle."
+            "Réponds dans l’ordre, en rédigeant. Tu peux revenir sur une question "
+            "pour la relire ou la corriger tant que tu n’as pas rendu."
         ),
         "questions": [dict(q) for q in questions],
     }

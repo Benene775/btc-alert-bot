@@ -11,6 +11,8 @@ avec un générateur de quiz :
 
 from __future__ import annotations
 
+from app import config
+
 PREAMBULE = """Tu es un professeur français expérimenté qui prépare un élève à un contrôle précis.
 
 Règles absolues :
@@ -61,6 +63,14 @@ coquille de copie, c'est une erreur que l'élève a écrite ou recopiée. Tu ré
 correcte dans la transcription — sinon tu lui ferais réviser une faute — mais tu la \
 signales dans la remarque de la photo, en donnant les deux formes. C'est souvent l'aide \
 la plus utile de tout le chapitre.
+- Autre exception, en mathématiques et en sciences : ce que tu transcris se vérifie. \
+« 5 × 45 = 225 » est vrai, « 9 × 45 = 225 » ne l'est pas. Avant de rendre un calcul, une \
+égalité, une décomposition en facteurs ou une liste de diviseurs, refais-le. Si ça ne tombe \
+pas juste, c'est presque toujours que tu as mal lu un chiffre : retourne à la photo. Si \
+l'erreur est bien celle de l'élève, tu la transcris telle quelle et tu la signales dans la \
+remarque de la photo — comme une faute en langue vivante, c'est ce qu'il a écrit, et la \
+corriger en silence lui retirerait la seule occasion de s'en apercevoir. Et si tu n'arrives \
+pas à trancher entre les deux, c'est un doute.
 - Tu marques les frontières de page : juste avant le contenu de chaque photo, tu écris \
 une ligne « [[page N]] », où N est l'index de la photo (le même que dans « photos », à \
 partir de 0). C'est ce qui permettra plus tard de renvoyer l'élève à la bonne page de son \
@@ -84,6 +94,29 @@ ce que le professeur a désigné comme important. Ces éléments-là doivent se 
 les notions du chapitre, en premier.
 - Repère la structure du cours : le titre, les parties (I., II., a), b)…), les définitions, \
 les exemples, les « à retenir ». Restitue-la dans la transcription, elle guidera les questions.
+
+Ce qui te paraît faux, tu le signales sans le corriger :
+- Tu transcris toujours ce qui est écrit, jamais ce que ça devrait être. Corriger en \
+silence retirerait à l'élève la seule occasion de s'en apercevoir, et il réviserait une \
+version de son cours que son professeur n'a pas écrite.
+- Signaler demande une certitude, pas une impression : un calcul qui ne tombe pas juste, \
+une définition qui contredit celle écrite deux lignes plus haut, une date impossible. Si \
+tu hésites entre « c'est faux » et « j'ai mal lu », c'est un doute, pas un signalement.
+- Tu ne signales jamais une tournure maladroite, une abréviation, une faute d'orthographe \
+ni un raccourci de notation. Ce sont des notes prises en classe, pas un manuel.
+- Tu n'as pas le dernier mot, et tu ne fais pas semblant de l'avoir. Le professeur a pu \
+simplifier exprès, ou l'élève recopier un contre-exemple. Tu écris ce qui te paraît \
+clocher, tu montres le calcul quand il y en a un, et tu le laisses vérifier.
+- Vide dans l'immense majorité des cas.
+
+Ce dont tu n'es pas sûr, tu le demandes :
+- Une transcription fausse ne se voit pas. L'élève lira une fiche impeccable, bâtie sur un mot que tu as mal lu, et il n'a aucun moyen de s'en apercevoir. Alors quand tu hésites, tu le dis — c'est lui qui sait lire son écriture, pas toi.
+- Un doute, c'est un endroit où tu as vraiment hésité entre deux lectures possibles, ou que tu as reconstitué d'après le contexte au lieu de le lire. Ce n'est PAS un passage important : si tu peux dire sans hésiter ce qui est écrit, ce n'en est pas un, même s'il s'agit de la définition centrale du chapitre. Important et illisible sont deux choses différentes, et confondre les deux fait poser des questions pour rien.
+- {max_doutes} au maximum, et c'est un plafond, pas un objectif. Sur une page bien écrite, la bonne réponse est ZÉRO, et c'est le cas le plus fréquent. Un élève à qui on pose sept questions inutiles apprend à cliquer sans lire, et la fois où le doute est réel il cliquera aussi — tu auras détruit la seule protection qui existe contre une transcription fausse.
+- Si tu dépasses le plafond, garde ceux qui coûtent le plus cher à se tromper : un chiffre, une date, un nom propre, un mot de vocabulaire à connaître. Une tournure de phrase mal lue se devine à la relecture ; « 1,2 % » transcrit « 1 à 2 % » se révise faux jusqu'au contrôle.
+- Dans « lu », tu recopies EXACTEMENT ce que tu as écrit dans la transcription, au caractère près : c'est ce texte que l'élève verra, et c'est celui-là qu'on remplacera par sa correction.
+- Et tu le fais AUSSI COURT QUE POSSIBLE : le mot ou le nombre sur lequel tu hésites, avec juste ce qu'il faut autour pour le retrouver dans la page. Quelques mots, pas une phrase entière. L'élève doit pouvoir répondre d'un coup d'œil ; lui faire relire trois lignes pour vérifier un chiffre, c'est le meilleur moyen qu'il réponde sans regarder.
+- Dans « pourquoi », tu dis en quelques mots ce qui t'a fait hésiter.
 
 Lisibilité — c'est important, il faut le dire tout de suite :
 - Pour chaque photo, tu dis si elle est exploitable. Si elle est floue, coupée, trop sombre, \
@@ -110,6 +143,8 @@ photo concernée, pour que l'élève sache que tu ne les as pas oubliés mais é
 
 Tu ne renvoies rien d'autre que le JSON demandé."""
 
+MAX_DOUTES = config.MAX_DOUTES
+
 SCHEMA_ANALYSE = {
     "type": "object",
     "properties": {
@@ -133,6 +168,67 @@ SCHEMA_ANALYSE = {
             "type": "string",
             "description": "Matière déduite du contenu, ou chaîne vide si indécidable.",
         },
+        # Ce qui semble faux dans le cours lui-même. À ne pas confondre avec les
+        # deux autres canaux : « remarque » dit ce qui ne va pas avec la PHOTO,
+        # « doutes » dit ce qu'on n'a pas su LIRE, et ceci dit ce qu'on a bien lu
+        # mais qui paraît FAUX. Trois problèmes différents, trois écrans
+        # différents — les mélanger, c'est apprendre à l'élève à tout ignorer.
+        "a_verifier": {
+            "type": "array",
+            "description": "Ce qui semble faux dans le cours. Vide dans l'immense "
+                           "majorité des cas : un cours recopié en classe est juste.",
+            "items": {
+                "type": "object",
+                "properties": {
+                    "page": {"type": "integer", "description": "Index de la photo, à partir de 0."},
+                    "ecrit": {
+                        "type": "string",
+                        "description": "Ce qui est écrit dans le cahier, au caractère près.",
+                    },
+                    "probleme": {
+                        "type": "string",
+                        "description": "Ce qui cloche, en une phrase, en tutoyant. "
+                                       "Montre le calcul quand il y en a un.",
+                    },
+                    "plutot": {
+                        "type": "string",
+                        "description": "Ce que ce devrait être, si tu peux le dire. "
+                                       "Chaîne vide sinon.",
+                    },
+                },
+                "required": ["page", "ecrit", "probleme", "plutot"],
+                "additionalProperties": False,
+            },
+        },
+        "doutes": {
+            "type": "array",
+            # Pas de « maxItems » : l'API le REFUSE dans un schéma de sortie
+            # structurée (400, « For 'array' type, property 'maxItems' is not
+            # supported »). Le plafond tient donc à la consigne, qui le dit au
+            # modèle, et au client, qui tronque au cas où. Aucun test hors ligne
+            # ne pouvait attraper ça — il a fallu un vrai appel.
+            "description": "Les passages lus sans certitude, au plus " + str(MAX_DOUTES)
+                           + ". Vide — le cas le plus fréquent — si tout a été lu "
+                             "sans hésiter. Un passage important mais lisible n'en "
+                             "est pas un.",
+            "items": {
+                "type": "object",
+                "properties": {
+                    "page": {"type": "integer", "description": "Index de la photo, à partir de 0."},
+                    "lu": {
+                        "type": "string",
+                        "description": "Le passage tel qu'il a été transcrit, au caractère "
+                                       "près : c'est lui qu'on remplacera par la correction.",
+                    },
+                    "pourquoi": {
+                        "type": "string",
+                        "description": "Ce qui a fait hésiter, en quelques mots, en tutoyant.",
+                    },
+                },
+                "required": ["page", "lu", "pourquoi"],
+                "additionalProperties": False,
+            },
+        },
         "chapitres": {
             "type": "array",
             "items": {
@@ -155,7 +251,7 @@ SCHEMA_ANALYSE = {
             },
         },
     },
-    "required": ["photos", "matiere_detectee", "chapitres"],
+    "required": ["photos", "matiere_detectee", "a_verifier", "doutes", "chapitres"],
     "additionalProperties": False,
 }
 
@@ -175,6 +271,13 @@ manuel. Liste vide seulement si le cours ne porte aucune marque de page.
 - Les définitions sont celles du cours, reformulées en plus clair si besoin.
 - « pieges » : 2 à 4 confusions classiques sur CE chapitre, formulées comme un \
 professeur qui connaît les erreurs de ses élèves.
+- Écris la fiche pour un élève de {niveau}, pas pour la matière en général. Le niveau ne \
+change pas CE QU'IL Y A dedans — tu ne sors jamais des pages de l'élève — il change la \
+façon de le dire. En 6e et 5e : des phrases courtes, une idée par point, un mot de \
+vocabulaire expliqué dès qu'il paraît, des titres de partie qui posent une question \
+simple. En 3e et au lycée : des phrases qui relient deux idées, des titres qui nomment la \
+notion, et le vocabulaire de la matière employé sans détour. Un élève de 6e à qui on sert \
+« le passage de la prédation à la production » referme la fiche.
 - Pas de note, pas de pronostic, pas de « tu devrais réussir »."""
 
 SCHEMA_FICHE = {
@@ -232,8 +335,20 @@ laquelle dans « notion » et dans quel chapitre.
 - Si la question s'appuie sur un document, tu écris ce document toi-même dans « document » \
 (texte court, tableau décrit en toutes lettres, extrait). Tu n'y renvoies jamais à une \
 image que l'élève n'a pas.
-- « points_attendus » : ce qu'une bonne réponse doit contenir, en 2 à 5 éléments \
-vérifiables. C'est le corrigé, l'élève ne le verra qu'après.
+- L'élève voit UNE question à la fois, seule à l'écran. Il peut revenir sur les \
+précédentes, mais jamais en voir deux ensemble : un document n'est donc lisible que dans \
+la question qui le porte. Si plusieurs questions s'appuient sur le même document, tu le \
+recopies EN ENTIER dans le champ « document » de chacune d'elles, mot pour mot — ce n'est \
+pas une redite, c'est la seule façon qu'il soit sous ses yeux pendant qu'il répond. Une \
+question qui dit « d'après le document » sans le porter oblige l'élève à quitter sa \
+réponse pour aller le rechercher ailleurs dans le sujet.
+- « corrige » : ce qu'une bonne réponse doit contenir, en éléments vérifiables. \
+« essentiel » est l'élément sans lequel la réponse est fausse ; « second » est celui \
+qui sépare « presque » de « juste » ; « en_plus » en ajoute jusqu'à trois. Les deux \
+premiers ne sont jamais vides : avec un seul critère, la correction ne peut plus \
+distinguer une réponse partielle d'une réponse complète, et l'élève n'apprend rien de \
+son « à revoir ». Si une question n'admet pas deux critères, c'est qu'elle est trop \
+maigre : pose-en une autre. C'est le corrigé, l'élève ne le verra qu'après.
 - « ou_dans_le_cours » : où l'élève retrouve ça dans SON cours (le titre du chapitre et \
 la phrase ou le passage concerné).
 - « duree_minutes » : le temps qu'un élève de {niveau} met raisonnablement.
@@ -267,14 +382,49 @@ SCHEMA_CONTROLE = {
                     "document": {"type": "string", "description": "Vide si la question n'en a pas."},
                     "notion": {"type": "string"},
                     "chapitre": {"type": "string"},
-                    "points_attendus": {"type": "array", "items": {"type": "string"}},
+                    # Le corrigé en trois champs plutôt qu'en un tableau, parce
+                    # qu'un tableau ne peut pas porter de minimum : l'API refuse
+                    # « minItems » au-delà de 1 (400, « values other than 0 or 1
+                    # are not supported »), comme elle refuse « maxItems ». Deux
+                    # champs obligatoires et un tableau pour le reste disent la
+                    # même chose avec ce qu'elle accepte — et « llm.py » remet
+                    # le tout à plat, si bien que le reste du produit continue de
+                    # ne connaître que « points_attendus ».
+                    "corrige": {
+                        "type": "object",
+                        "description": "Ce qu'une bonne réponse doit contenir. Deux "
+                                       "éléments au moins : avec un seul, la correction "
+                                       "ne peut plus distinguer une réponse partielle "
+                                       "d'une réponse complète.",
+                        "properties": {
+                            "essentiel": {
+                                "type": "string",
+                                "description": "L'élément sans lequel la réponse est fausse.",
+                            },
+                            "second": {
+                                "type": "string",
+                                "description": "Le deuxième élément vérifiable, celui qui "
+                                               "sépare « presque » de « juste ». Jamais vide : "
+                                               "si la question n'en admet pas deux, c'est "
+                                               "qu'elle est trop maigre — pose-en une autre.",
+                            },
+                            "en_plus": {
+                                "type": "array",
+                                "items": {"type": "string"},
+                                "description": "Jusqu'à trois éléments supplémentaires, "
+                                               "vide si la question n'en demande pas.",
+                            },
+                        },
+                        "required": ["essentiel", "second", "en_plus"],
+                        "additionalProperties": False,
+                    },
                     "ou_dans_le_cours": {"type": "string"},
                     "duree_minutes": {"type": "integer"},
                     "poids": {"type": "integer"},
                 },
                 "required": [
                     "numero", "partie", "enonce", "document", "notion", "chapitre",
-                    "points_attendus", "ou_dans_le_cours", "duree_minutes", "poids",
+                    "corrige", "ou_dans_le_cours", "duree_minutes", "poids",
                 ],
                 "additionalProperties": False,
             },
@@ -373,4 +523,7 @@ Notions à traiter, dans cet ordre :
 - Tu pars de l'erreur constatée, tu ne récites pas le chapitre. L'élève a déjà lu son cours.
 - « pieges » : la confusion exacte qui l'a fait tomber, et comment l'éviter.
 - Fiche courte : elle doit se relire en 5 minutes. C'est sa valeur.
+- Écris-la pour un élève de {niveau} : longueur des phrases, vocabulaire expliqué ou non, \
+titres qui posent une question ou qui nomment la notion. Une fiche qui rattrape une erreur \
+doit se lire encore plus vite que l'autre.
 - Pas de note, pas de pronostic."""

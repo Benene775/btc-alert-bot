@@ -15,18 +15,21 @@ Trois principes de découpage :
 
 from __future__ import annotations
 
-import html
+import asyncio
+import json
 import logging
 import uuid
 from contextlib import asynccontextmanager
 from typing import Any
 
 from fastapi import Cookie, Depends, FastAPI, File, Form, HTTPException, Request, UploadFile
+from fastapi.exceptions import RequestValidationError
 from fastapi.responses import FileResponse, HTMLResponse, JSONResponse
 from fastapi.staticfiles import StaticFiles
 
-from . import config, courrier, formats, llm, store
+from . import config, courrier, formats, llm, rappels, schemas, store, tableau_de_bord
 from .schemas import (
+    AbonnementPush,
     Connexion,
     ContexteSession,
     DemandeCode,
@@ -34,9 +37,11 @@ from .schemas import (
     DemandeCorrection,
     DemandeFiche,
     DemandeFicheCiblee,
+    DesabonnementPush,
     Evenement,
     Inscription,
     Reinitialisation,
+    SeanceRangee,
     SignalementQuestion,
 )
 
@@ -70,7 +75,42 @@ async def cycle_de_vie(_: FastAPI):
             "MODE DÉMONSTRATION : aucun appel au modèle, contenus factices. "
             "Définir ANTHROPIC_API_KEY et CB_DEMO_MODE=0 pour le mode réel."
         )
-    yield
+    # Et le refus, pour ce qui ne doit pas atteindre un élève. Un avertissement
+    # de plus dans les journaux n'aurait servi à rien : personne ne les lit au
+    # moment où ça compte.
+    fautes = config.fautes_de_configuration()
+
+    # Et la clé, qu'on ne peut pas juger sans demander au fournisseur. Elle peut
+    # être présente, non vide, et refusée : c'est arrivé au premier déploiement,
+    # où un copier-coller de 108 caractères a suffi. Rien ne le signalait —
+    # seuls les élèves l'auraient découvert, un par un, derrière un « Réessaie »
+    # qui ne marchait jamais. La vérification est gratuite et on ne la fait
+    # qu'en ligne, pour ne pas exiger le réseau à chaque lancement local.
+    if config.PUBLIC_BASE_URL:
+        refus = llm.verifier_la_cle()
+        if refus:
+            fautes.append(refus)
+
+    if fautes:
+        for faute in fautes:
+            logger.error("CONFIGURATION REFUSÉE : %s", faute)
+        raise SystemExit(
+            "Démarrage refusé : " + " | ".join(fautes)
+        )
+
+    # La tournée des rappels : une tâche qui dort et se réveille le soir. Elle
+    # ne démarre pas sans clés VAPID — le produit marche très bien sans, et un
+    # déploiement qui n'en veut pas ne doit pas avoir à le dire.
+    veilleuse = None
+    if config.RAPPELS_ACTIFS:
+        veilleuse = asyncio.create_task(rappels.boucle())
+        logger.info("rappels de contrôle actifs : tournée à %s h (%s)",
+                    config.RAPPEL_HEURE, config.FUSEAU_RAPPELS)
+    try:
+        yield
+    finally:
+        if veilleuse:
+            veilleuse.cancel()
 
 
 app = FastAPI(title="Repère", docs_url=None, redoc_url=None, lifespan=cycle_de_vie)
@@ -84,9 +124,38 @@ def gerer_quota(_: Request, exc: store.QuotaDepasse) -> JSONResponse:
     )
 
 
+@app.exception_handler(RequestValidationError)
+def gerer_validation(requete: Request, exc: RequestValidationError) -> JSONResponse:
+    """Une requête que le serveur refuse de lire.
+
+    Ce n'est jamais la faute de l'élève : le navigateur envoie ce que le produit
+    lui a fait ranger. C'est donc un défaut de notre côté, et il doit laisser
+    une trace ICI — la réponse de FastAPI, elle, est une liste d'objets qui
+    s'affichait « [object Object] » sur le téléphone d'un élève, devant le seul
+    bouton qui l'intéressait.
+    """
+    ou = "; ".join(
+        ".".join(str(morceau) for morceau in erreur.get("loc", ()))
+        + " — " + str(erreur.get("msg", ""))
+        for erreur in exc.errors()
+    )
+    logger.error("REQUÊTE REFUSÉE sur %s : %s", requete.url.path, ou[:600])
+    return JSONResponse(
+        status_code=422,
+        content={"erreur": "requete",
+                 "message": "On n'a pas réussi à envoyer ta demande. Réessaie — "
+                            "si ça recommence, préviens ton professeur."},
+    )
+
+
 @app.exception_handler(llm.ErreurModele)
 def gerer_modele(_: Request, exc: llm.ErreurModele) -> JSONResponse:
-    return JSONResponse(status_code=503, content={"erreur": "modele", "message": str(exc)})
+    # « reessayable » distingue l'incident de la panne : sur une panne de crédit,
+    # inviter à réessayer envoie l'élève se cogner à la même porte indéfiniment.
+    reessayable = not isinstance(exc, llm.CreditEpuise)
+    return JSONResponse(status_code=503,
+                        content={"erreur": "modele", "message": str(exc),
+                                 "reessayable": reessayable})
 
 
 @app.exception_handler(store.ErreurAuth)
@@ -137,6 +206,18 @@ def _poser_cookie(reponse: JSONResponse, jeton: str, requete: Request) -> None:
         secure=requete.url.scheme == "https",
         path="/",
     )
+    # Le piège du déploiement derrière un proxy : uvicorn ne croit l'en-tête
+    # « X-Forwarded-Proto » que des machines listées dans --forwarded-allow-ips,
+    # et par défaut il n'y a que 127.0.0.1. Sur Render, Railway ou Fly, le proxy
+    # a une autre adresse : l'application voit du http, et ce cookie part sans
+    # Secure sans que rien ne le signale. On le signale — à la première
+    # connexion, et fort.
+    if requete.url.scheme != "https" and config.PUBLIC_BASE_URL.startswith("https://"):
+        logger.critical(
+            "COOKIE SANS « Secure » — le site est annoncé en https (%s) mais la requête "
+            "arrive en http : le proxy n'est pas reconnu. Pose CB_IPS_PROXY=* sur la "
+            "plateforme, sinon le jeton de connexion circule en clair.",
+            config.PUBLIC_BASE_URL)
 
 
 def compte_connecte(cb_jeton: str | None = Cookie(default=None)) -> dict[str, str]:
@@ -152,7 +233,9 @@ def inscription(corps: Inscription, request: Request) -> JSONResponse:
     """Ouvrir un compte, et être connecté dans la foulée : demander de se
     reconnecter juste après s'être inscrit, c'est un formulaire pour rien."""
     email = store.normaliser_email(corps.email)
-    compte_id = store.inscrire(email, corps.mot_de_passe, corps.prenom, corps.niveau)
+    compte_id = store.inscrire(email, corps.mot_de_passe, corps.prenom, corps.niveau,
+                               majeur_15=corps.majeur_15,
+                               accord_parental=corps.accord_parental)
     jeton = store.ouvrir_jeton(compte_id)
     reponse = JSONResponse({"connecte": True, "email": email, "compte": compte_id,
                             "prenom": store.nettoyer_prenom(corps.prenom),
@@ -189,7 +272,13 @@ def mot_de_passe_oublie(corps: DemandeCode, request: Request) -> dict[str, Any]:
     # n'ont pas de compte.
     code = store.preparer_code(email, _source(request), garder=connu)
     reponse: dict[str, Any] = {
-        "envoye": True,
+        # La vérité, pas une politesse : sans serveur de courrier, le code part
+        # dans les journaux et nulle part ailleurs (voir courrier.envoyer_code).
+        # Annoncer « ton code est parti » enverrait l'élève surveiller une boîte
+        # mail où rien n'arrivera jamais — et conclure que l'application est
+        # cassée. C'est une constante du service, pas un fait sur ce compte :
+        # elle ne dit donc rien de qui est inscrit.
+        "envoye": bool(config.SMTP_HOTE),
         "expire_dans_minutes": config.DUREE_CODE_MINUTES,
         "renvoi_dans_secondes": config.DELAI_ENTRE_CODES_SECONDES,
     }
@@ -230,6 +319,13 @@ def qui_suis_je(cb_jeton: str | None = Cookie(default=None)) -> dict[str, Any]:
         return {"connecte": False}
     return {"connecte": True, "email": compte["email"], "compte": compte["id"],
             "prenom": compte.get("prenom", ""), "niveau": compte.get("niveau", "")}
+
+
+@app.get("/api/compte/quotas")
+def quotas_du_compte(compte: dict = Depends(compte_connecte)) -> dict[str, Any]:
+    """Ce qu'il reste au compte ce mois-ci. Affiché sur la page perso : voir la
+    limite venir vaut mieux que la découvrir en lançant un contrôle."""
+    return {"mois": store.mois_courant(), "quotas": store.quotas_du_compte(compte["id"])}
 
 
 @app.post("/api/auth/sortir")
@@ -275,11 +371,125 @@ def page() -> FileResponse:
 @app.get("/api/config")
 def configuration() -> dict[str, Any]:
     return {
-        "matieres": formats.liste_matieres(),
+        # Le nom court et sa forme élidée viennent d'ici, pas d'une table
+        # recopiée dans le navigateur : « Contrôle de Histoire-Géographie /
+        # EMC » se lisait aussi mal à l'écran que dans une notification, et
+        # deux tables jumelles finissent toujours par diverger.
+        "matieres": [
+            {**m, "court": rappels.nom_court(m["cle"]), "de": rappels.de_la_matiere(m["cle"])}
+            for m in formats.liste_matieres()
+        ],
         "niveaux": formats.NIVEAUX,
         "mode_demonstration": config.DEMO_MODE,
         "max_photos": config.MAX_PHOTOS_PAR_ANALYSE,
+        "max_doutes": config.MAX_DOUTES,
+        # Vide quand les clés VAPID ne sont pas posées : le navigateur n'affiche
+        # alors aucun réglage de rappel, plutôt qu'un bouton qui ne marche pas.
+        "vapid_publique": config.VAPID_CLE_PUBLIQUE if config.RAPPELS_ACTIFS else "",
     }
+
+
+# --- Le classeur ------------------------------------------------------------
+#
+# Un compte promet qu'on retrouve ses affaires ailleurs. Jusqu'ici le classeur
+# vivait dans le seul navigateur où il avait été fait : changer d'appareil, ou
+# vider ses données, le perdait entièrement. Ces deux routes le font monter.
+#
+# Le modèle est volontairement pauvre : une séance entière, la plus récente
+# gagne. Pas de fusion champ par champ — c'est un élève sur un ou deux
+# appareils, et une fusion se paierait en pertes silencieuses.
+
+@app.get("/api/classeur")
+def lire_classeur(depuis: str = "", compte: dict = Depends(compte_connecte)) -> dict[str, Any]:
+    """Les séances modifiées depuis « depuis ». Sans lui, tout le classeur.
+
+    « maintenant » est l'horodatage à renvoyer au prochain appel : le prendre du
+    serveur évite qu'une horloge de téléphone en avance fasse sauter des séances.
+    """
+    return {
+        "seances": store.lire_classeur(compte["id"], depuis or None),
+        # L'agenda part entier à chaque fois : c'est une liste de dates, elle
+        # pèse quelques centaines d'octets. Le découper par date coûterait plus
+        # de code que ça n'économiserait d'octets.
+        "agenda": store.lire_agenda(compte["id"]),
+        # L'horodatage à renvoyer au prochain appel. Il vient du serveur et se
+        # compare à range_le, jamais à l'heure d'un téléphone.
+        "maintenant": store.maintenant_precis(),
+    }
+
+
+@app.put("/api/agenda")
+def ranger_agenda(corps: SeanceRangee, compte: dict = Depends(compte_connecte)) -> dict[str, Any]:
+    try:
+        json.loads(corps.contenu)
+    except ValueError:
+        raise HTTPException(status_code=400, detail="contenu illisible")
+    return {"range": store.poser_agenda(compte["id"], corps.contenu, corps.maj_le)}
+
+
+# --- Les rappels de contrôle ------------------------------------------------
+#
+# Les routes disent « rappels » et non « abonnement » : le mot veut dire
+# « payant » pour un élève, et le produit promet qu'il n'y a rien à payer —
+# c'est même tenu par un test (test_age_et_accord). Le terme technique du
+# protocole reste dans store.py, que personne ne lit à quinze ans.
+#
+# Le navigateur s'inscrit, le serveur garde l'adresse, et la tournée du soir
+# (app/rappels.py) lit l'agenda pour savoir quoi dire. Rien d'autre ne part
+# d'ici : pas de message commercial, pas de relance parce qu'on n'est pas venu.
+
+@app.post("/api/rappels/activer")
+def activer_rappels(corps: AbonnementPush,
+                    compte: dict = Depends(compte_connecte)) -> dict[str, Any]:
+    if not config.RAPPELS_ACTIFS:
+        raise HTTPException(status_code=503, detail="les rappels ne sont pas configurés")
+    store.abonner_push(compte["id"], corps.endpoint, corps.p256dh, corps.auth)
+    return {"abonne": True}
+
+
+@app.post("/api/rappels/arreter")
+def arreter_rappels(corps: DesabonnementPush,
+                    compte: dict = Depends(compte_connecte)) -> dict[str, Any]:
+    # Pas de vérification du compte : l'endpoint est un secret que seul ce
+    # navigateur connaît, et refuser un désabonnement est bien pire que
+    # d'en accepter un de trop — on garderait quelqu'un abonné contre son gré.
+    store.desabonner_push(corps.endpoint)
+    return {"abonne": False}
+
+
+@app.get("/api/rappels/etat")
+def etat_rappels(compte: dict = Depends(compte_connecte)) -> dict[str, Any]:
+    return {
+        "possible": config.RAPPELS_ACTIFS,
+        "appareils": len(store.abonnements_du_compte(compte["id"])),
+    }
+
+
+@app.put("/api/classeur/{seance_id}")
+def ranger_seance(seance_id: str, corps: SeanceRangee,
+                  compte: dict = Depends(compte_connecte)) -> dict[str, Any]:
+    if not store.session_existe(seance_id, compte["id"]):
+        raise HTTPException(status_code=404, detail="session inconnue")
+    try:
+        json.loads(corps.contenu)
+    except ValueError:
+        raise HTTPException(status_code=400, detail="contenu illisible")
+    # Le plafond ne vaut que pour une séance NOUVELLE : refuser la mise à jour
+    # d'une séance déjà rangée bloquerait un élève au plafond sur son propre
+    # travail — il ne pourrait plus rien sauvegarder de ce qu'il a déjà.
+    if (not store.seance_rangee(compte["id"], seance_id)
+            and store.compter_seances(compte["id"]) >= schemas.MAX_SEANCES_PAR_COMPTE):
+        raise HTTPException(status_code=413, detail="classeur plein")
+    ecrit = store.poser_seance(compte["id"], seance_id, corps.contenu, corps.maj_le)
+    return {"range": ecrit}
+
+
+@app.delete("/api/classeur/{seance_id}")
+def effacer_seance(seance_id: str, compte: dict = Depends(compte_connecte)) -> dict[str, str]:
+    """Effacée sur le téléphone, effacée ici : sinon la synchronisation suivante
+    la ferait revenir, et l'élève ne comprendrait pas."""
+    store.oublier_seance(compte["id"], seance_id)
+    return {"etat": "ok"}
 
 
 # --- Session ----------------------------------------------------------------
@@ -336,7 +546,6 @@ async def analyser(
     compte: dict = Depends(compte_connecte),
 ) -> dict[str, Any]:
     _session_valide(session_id, compte)
-    store.verifier_quota(session_id, "analyse")
 
     if not photos:
         raise HTTPException(status_code=400, detail="aucune photo reçue")
@@ -345,6 +554,10 @@ async def analyser(
             status_code=400,
             detail=f"{config.MAX_PHOTOS_PAR_ANALYSE} photos au maximum en une fois",
         )
+    # L'analyse se compte en pages : on vérifie ce que cet envoi VA consommer,
+    # une fois qu'on sait combien de photos il porte. Un premier refus ici évite
+    # de lire pour rien quarante mégaoctets ; la place, elle, se prend plus bas.
+    store.verifier_quota(session_id, "analyse", len(photos))
 
     images: list[tuple[str, bytes]] = []
     for fichier in photos:
@@ -356,9 +569,17 @@ async def analyser(
             raise HTTPException(status_code=413, detail="photo trop lourde après compression")
         images.append((mime, octets))
 
-    # Les octets ne sortent pas d'ici : envoyés au modèle, jamais écrits sur disque.
-    resultat, usage = llm.analyser_photos(images, formats.nom_niveau(niveau), matiere)
-    store.enregistrer_usage(session_id, "analyse", usage)
+    # La place est prise ICI, juste avant la dépense, et d'un seul tenant : la
+    # lecture des fichiers ci-dessus rend la main dès qu'une photo dépasse 1 Mo,
+    # et deux envois simultanés passaient tous les deux (voir store.reserver_quota).
+    usage_id = store.reserver_quota(session_id, "analyse", len(images))
+    try:
+        # Les octets ne sortent pas d'ici : envoyés au modèle, jamais écrits sur disque.
+        resultat, usage = llm.analyser_photos(images, formats.nom_niveau(niveau), matiere)
+    except Exception:
+        store.liberer_quota(usage_id)
+        raise
+    store.completer_usage(usage_id, usage)
     store.enregistrer_evenement(
         session_id,
         "photos_analysees",
@@ -374,11 +595,15 @@ async def analyser(
 def creer_fiche_generale(corps: DemandeFiche,
                          compte: dict = Depends(compte_connecte)) -> dict[str, Any]:
     _session_valide(corps.session_id, compte)
-    store.verifier_quota(corps.session_id, "fiche_generale")
-    fiche, usage = llm.fiche_generale(
-        _chapitres_en_dicts(corps.chapitres), formats.nom_niveau(corps.niveau)
-    )
-    store.enregistrer_usage(corps.session_id, "fiche_generale", usage)
+    usage_id = store.reserver_quota(corps.session_id, "fiche_generale")
+    try:
+        fiche, usage = llm.fiche_generale(
+            _chapitres_en_dicts(corps.chapitres), formats.nom_niveau(corps.niveau)
+        )
+    except Exception:
+        store.liberer_quota(usage_id)
+        raise
+    store.completer_usage(usage_id, usage)
     store.enregistrer_evenement(corps.session_id, "fiche_generee", {"type": "generale"})
     fiche["type"] = "generale"
     return fiche
@@ -388,13 +613,17 @@ def creer_fiche_generale(corps: DemandeFiche,
 def creer_fiche_ciblee(corps: DemandeFicheCiblee,
                        compte: dict = Depends(compte_connecte)) -> dict[str, Any]:
     _session_valide(corps.session_id, compte)
-    store.verifier_quota(corps.session_id, "fiche_ciblee")
-    fiche, usage = llm.fiche_ciblee(
-        _chapitres_en_dicts(corps.chapitres),
-        formats.nom_niveau(corps.niveau),
-        [n.model_dump() for n in corps.notions],
-    )
-    store.enregistrer_usage(corps.session_id, "fiche_ciblee", usage)
+    usage_id = store.reserver_quota(corps.session_id, "fiche_ciblee")
+    try:
+        fiche, usage = llm.fiche_ciblee(
+            _chapitres_en_dicts(corps.chapitres),
+            formats.nom_niveau(corps.niveau),
+            [n.model_dump() for n in corps.notions],
+        )
+    except Exception:
+        store.liberer_quota(usage_id)
+        raise
+    store.completer_usage(usage_id, usage)
     store.enregistrer_evenement(corps.session_id, "fiche_generee", {"type": "ciblee"})
     fiche["type"] = "ciblee"
     return fiche
@@ -404,27 +633,38 @@ def creer_fiche_ciblee(corps: DemandeFicheCiblee,
 
 CHAMPS_CORRIGE = ("points_attendus", "ou_dans_le_cours")
 
+# Ce que le modèle produit pour lui-même, et que le navigateur n'a pas à voir.
+# « duree_minutes » servait à un compte à rebours ; le compte à rebours est
+# parti, et la durée reste ici, où elle calibre le sujet et où la garde s'en
+# sert pour distinguer un contrôle d'un quiz. Sur le téléphone d'un élève, elle
+# n'a plus rien à faire : une durée affichée est un chronomètre qui s'ignore.
+CHAMPS_INTERNES = ("duree_minutes",)
+
 
 @app.post("/api/controle")
 def creer_controle(corps: DemandeControle,
                    compte: dict = Depends(compte_connecte)) -> dict[str, Any]:
     _session_valide(corps.session_id, compte)
-    store.verifier_quota(corps.session_id, "controle")
+    usage_id = store.reserver_quota(corps.session_id, "controle")
 
     fmt = formats.format_matiere(corps.matiere)
-    brut, usage = llm.generer_controle(
-        _chapitres_en_dicts(corps.chapitres),
-        formats.nom_niveau(corps.niveau),
-        fmt["nom"],
-        fmt["structure"],
-        fmt["duree_minutes"],
-        notions_ciblees=corps.notions_ciblees or None,
-        enonces_deja_poses=corps.enonces_deja_poses or None,
-    )
-
-    questions = brut.get("questions", [])
-    if not questions:
-        raise HTTPException(status_code=502, detail="contrôle vide")
+    try:
+        brut, usage = llm.generer_controle(
+            _chapitres_en_dicts(corps.chapitres),
+            formats.nom_niveau(corps.niveau),
+            fmt["nom"],
+            fmt["structure"],
+            fmt["duree_minutes"],
+            notions_ciblees=corps.notions_ciblees or None,
+            enonces_deja_poses=corps.enonces_deja_poses or None,
+        )
+        questions = brut.get("questions", [])
+        if not questions:
+            # Rien à passer : le contrôle n'est pas décompté.
+            raise HTTPException(status_code=502, detail="contrôle vide")
+    except Exception:
+        store.liberer_quota(usage_id)
+        raise
 
     controle_id = uuid.uuid4().hex
     # Le corrigé reste ici. Le navigateur reçoit les énoncés, pas les réponses.
@@ -433,15 +673,16 @@ def creer_controle(corps: DemandeControle,
         corps.session_id,
         {"questions": questions, "titre": brut.get("titre", "")},
     )
-    store.enregistrer_usage(corps.session_id, "controle", usage)
+    store.completer_usage(usage_id, usage)
     store.enregistrer_evenement(
         corps.session_id,
         "controle_commence",
         {"cible": bool(corps.notions_ciblees), "questions": len(questions)},
     )
 
+    caches = CHAMPS_CORRIGE + CHAMPS_INTERNES
     publiques = [
-        {cle: valeur for cle, valeur in q.items() if cle not in CHAMPS_CORRIGE}
+        {cle: valeur for cle, valeur in q.items() if cle not in caches}
         for q in questions
     ]
     return {
@@ -449,7 +690,6 @@ def creer_controle(corps: DemandeControle,
         "titre": brut.get("titre", "Contrôle blanc"),
         "consigne_generale": brut.get("consigne_generale", ""),
         "matiere": fmt["nom"],
-        "duree_minutes": max(10, sum(int(q.get("duree_minutes", 5)) for q in questions)),
         "questions": publiques,
         "quotas": store.etat_quota(corps.session_id, "controle"),
     }
@@ -468,14 +708,30 @@ def corriger(corps: DemandeCorrection,
     reponses = {r.numero: r.texte for r in corps.reponses}
     signales = set(corps.numeros_signales)
 
-    # La correction n'est pas décomptée : elle fait partie du contrôle déjà compté.
-    resultat, usage = llm.corriger(
-        _chapitres_en_dicts(corps.chapitres),
-        formats.nom_niveau(corps.niveau),
-        corrige["questions"],
-        reponses,
-        signales,
-    )
+    # La correction n'est pas décomptée : elle fait partie du contrôle déjà
+    # compté, et faire payer un contrôle sans résultat n'aurait pas de sens.
+    # Mais « pas décomptée » ne veut pas dire « sans limite » : rien n'empêchait
+    # de rejouer cet appel sur le même contrôle, à 0,06 $ la fois, indéfiniment.
+    # Une copie se corrige une fois — le nombre de corrections d'un mois ne peut
+    # alors pas dépasser celui des contrôles, qui est plafonné.
+    if not store.marquer_corrige(corps.controle_id, corps.session_id):
+        raise HTTPException(
+            status_code=409,
+            detail="Cette copie a déjà été corrigée. Ta correction est sur ta page.",
+        )
+    try:
+        resultat, usage = llm.corriger(
+            _chapitres_en_dicts(corps.chapitres),
+            formats.nom_niveau(corps.niveau),
+            corrige["questions"],
+            reponses,
+            signales,
+        )
+    except Exception:
+        # Pas de correction, donc le droit d'en redemander une : sinon une panne
+        # du modèle enfermerait l'élève devant une copie qu'il ne verra jamais.
+        store.liberer_correction(corps.controle_id, corps.session_id)
+        raise
     store.enregistrer_usage(corps.session_id, "correction", usage)
     store.enregistrer_evenement(corps.session_id, "controle_termine", {"questions": len(reponses)})
     store.enregistrer_evenement(corps.session_id, "correction_vue", {})
@@ -518,87 +774,79 @@ def signaler(corps: SignalementQuestion,
 # --- Tableau de bord du test ------------------------------------------------
 
 @app.get("/admin/metriques", response_class=HTMLResponse)
-def tableau_de_bord(token: str = "") -> HTMLResponse:
+def page_du_tableau_de_bord(token: str = "") -> HTMLResponse:
+    """La seule page qui n'est pas pour les élèves.
+
+    Elle affiche des prénoms, des niveaux et la dépense de chacun : le jeton
+    n'est pas une formalité. Vide, la page n'existe pas du tout — un tableau de
+    bord ouvert par oubli de réglage serait pire qu'absent.
+    """
     if not config.ADMIN_TOKEN:
         raise HTTPException(status_code=404, detail="tableau de bord désactivé")
     if token != config.ADMIN_TOKEN:
         raise HTTPException(status_code=403, detail="jeton invalide")
 
-    m = store.metriques()
-    signalees = store.questions_signalees_detail(30)
+    par_eleve = store.cout_par_eleve()
+    return HTMLResponse(tableau_de_bord.rendre(
+        m=store.metriques(),
+        par_eleve=par_eleve,
+        plafond=store.plafond_du_mois(par_eleve["totaux"]),
+        signalees=store.questions_signalees_detail(30),
+    ))
 
-    # Tout ce qui suit est écrit par des élèves (motifs de signalement, énoncés,
-    # nom du chemin choisi). Ça ne rentre pas dans la page sans être échappé.
-    def txt(valeur: Any) -> str:
-        return html.escape(str(valeur), quote=True)
 
-    def ligne(titre: str, valeur: Any, note: str = "", classe: str = "") -> str:
-        attribut = f" class='{classe}'" if classe else ""
-        return (
-            f"<tr{attribut}><th>{titre}</th><td class='v'>{valeur}</td>"
-            f"<td class='n'>{note}</td></tr>"
-        )
+# --- Combien de temps le navigateur a le droit de garder un fichier ----------
+#
+# Sans en-tête, un navigateur invente sa propre règle : il garde le fichier une
+# fraction du temps écoulé depuis sa dernière modification. Ça ne se voit jamais
+# en développement, où l'on recharge de force, et ça se voit très mal en ligne —
+# le site est à jour pour celui qui vide son cache, périmé pour tous les autres.
+#
+# Pendant la phase de test, le code change plusieurs fois par jour. Un élève sur
+# un téléphone qu'on ne peut pas inspecter signalerait alors un défaut déjà
+# corrigé, ou ne verrait pas une correction qu'on lui a annoncée. Trouvé comme
+# ça, justement : un « app.js » corrigé et en ligne, invisible depuis le
+# navigateur qui l'avait déjà.
+#
+# « no-cache » ne veut pas dire « ne garde rien » : le navigateur garde le
+# fichier et redemande simplement au serveur s'il a changé. La réponse ordinaire
+# est un 304 vide — un aller-retour, pas un téléchargement.
+COQUE = {
+    "/", "/index.html", "/app.js", "/styles.css", "/polices.css",
+    "/manifeste.json", "/agent.js",
+}
 
-    chemins = "".join(
-        f"<tr><th>{txt(cle)}</th><td class='v'>{v['sessions']}</td>"
-        f"<td class='n'>{v['revenus']} revenus un autre jour</td></tr>"
-        for cle, v in sorted(m["par_chemin"].items())
-    ) or "<tr><td colspan='3' class='n'>Aucun choix enregistré pour l'instant.</td></tr>"
+# Les icônes ne changent pas : les redemander à chaque démarrage serait payer un
+# aller-retour pour rien, sur des connexions qui n'en ont pas les moyens.
+UN_AN = 60 * 60 * 24 * 365
 
-    couts = "".join(
-        f"<tr><th>{txt(d['action'])}</th><td class='v'>{d['appels']}</td>"
-        f"<td class='n'>{d['cout_usd']} $</td></tr>"
-        for d in m["detail_cout"]
-    ) or "<tr><td colspan='3' class='n'>Aucun appel facturé.</td></tr>"
 
-    liste_signalees = "".join(
-        f"<li><b>Q{txt(signal.get('numero', '?'))}</b> — {txt(signal.get('enonce', '')[:160])}"
-        + (f"<br><i>{txt(signal.get('motif'))}</i>" if signal.get("motif") else "")
-        + "</li>"
-        for signal in signalees
-    ) or "<li class='n'>Aucune question signalée.</li>"
+def duree_de_cache(chemin: str) -> str | None:
+    """L'en-tête pour ce chemin, ou None si on ne se prononce pas.
 
-    page_html = f"""<!doctype html><meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Repère — mesures du test</title>
-<style>
- body {{ font: 16px/1.5 system-ui, sans-serif; margin: 0; padding: 24px; max-width: 720px;
-        background: #faf9f7; color: #1c1a17; }}
- h1 {{ font-size: 1.4rem; }} h2 {{ font-size: 1rem; margin-top: 32px; text-transform: uppercase;
-      letter-spacing: .06em; color: #6b6560; }}
- table {{ width: 100%; border-collapse: collapse; }}
- th {{ text-align: left; font-weight: 500; padding: 10px 0; border-bottom: 1px solid #e5e1db; }}
- td {{ padding: 10px 0; border-bottom: 1px solid #e5e1db; }}
- td.v {{ text-align: right; font-variant-numeric: tabular-nums; font-weight: 600; width: 90px; }}
- td.n {{ color: #6b6560; font-size: .85rem; padding-left: 16px; }}
- .cle td.v {{ color: #b4530a; font-size: 1.3rem; }}
- ul {{ padding-left: 18px; }} li {{ margin-bottom: 10px; font-size: .9rem; }}
-</style>
-<h1>Repère — mesures du test</h1>
-<h2>Les trois chiffres qui décident</h2>
-<table>
- {ligne("Liens ouverts", m["ouvertures"], "sessions distinctes")}
- {ligne("2 fiches ou plus", m["deux_fiches_ou_plus"], "sans qu'on le demande")}
- {ligne("Revenus le lendemain", m["revenus_le_lendemain"], "la seule qui compte vraiment", classe="cle")}
-</table>
-<h2>Détail</h2>
-<table>
- {ligne("Sessions créées", m["sessions_creees"])}
- {ligne("Revenus un autre jour", m["revenus_un_autre_jour"], "pas forcément J+1")}
- {ligne("Contrôles terminés", m["controles_termines"])}
- {ligne("Questions signalées", m["questions_signalees"], "« me semble fausse »")}
-</table>
-<h2>Étape 3 — quel chemin, et lequel fait revenir</h2>
-<table>{chemins}</table>
-<h2>Coût</h2>
-<table>
- {couts}
- {ligne("Total", f"{m['cout_usd_total']} $", f"{m['cout_usd_par_session']} $ par session")}
-</table>
-<h2>Questions signalées</h2>
-<ul>{liste_signalees}</ul>
-"""
-    return HTMLResponse(page_html)
+    Une fonction plutôt qu'un bloc dans le middleware : c'est la règle
+    elle-même qu'on veut pouvoir interroger, depuis un test comme depuis le
+    serveur, sans avoir à fabriquer une requête.
+    """
+    if chemin.startswith("/api/") or chemin.startswith("/admin/"):
+        # Un classeur ou un quota servis depuis le cache feraient réapparaître
+        # du travail effacé. L'agent de service le refuse déjà de son côté ;
+        # rien ne dit que le navigateur en fasse autant.
+        return "no-store"
+    if chemin in COQUE:
+        return "no-cache"
+    if chemin.startswith("/icones/"):
+        return f"public, max-age={UN_AN}, immutable"
+    return None
+
+
+@app.middleware("http")
+async def poser_la_duree_de_cache(requete: Request, suite):
+    reponse = await suite(requete)
+    entete = duree_de_cache(requete.url.path)
+    if entete:
+        reponse.headers["Cache-Control"] = entete
+    return reponse
 
 
 app.mount("/", StaticFiles(directory=config.WEB_DIR, html=True), name="web")

@@ -32,11 +32,34 @@ MENTION = (
 )
 
 
+# Ce que la démonstration a le droit de perdre : la couche de transport, que le
+# faux serveur remplace fonction pour fonction. Rien d'autre.
+TRANSPORT = {"api", "envoyerJson", "tracer", "ErreurApi"}
+
+
 def sans_couche_reseau(source: str) -> str:
-    """Retire api(), envoyerJson() et tracer() : le faux serveur les remplace."""
+    """Retire api(), envoyerJson() et tracer() : le faux serveur les remplace.
+
+    La découpe se fait entre deux bannières, ce qui emporte tout ce qui a été
+    écrit entre les deux. Une fonction de produit posée là disparaît du paquet
+    sans un mot : la page se charge, l'écran s'affiche, et le premier clic tombe
+    sur un « ... is not defined » que personne ne verra avant l'élève. C'est
+    arrivé au classeur. D'où le contrôle ci-dessous.
+    """
     debut = source.index("/* ------------------------------------------------------------------ api --- */")
     fin = source.index("/* --------------------------------------------------------------- écrans --- */")
+    retire = source[debut:fin]
     allege = source[:debut] + source[fin:]
+
+    emportees = set(re.findall(r"^(?:async )?function (\w+)", retire, re.M))
+    emportees |= set(re.findall(r"^class (\w+)", retire, re.M))
+    de_trop = sorted(emportees - TRANSPORT)
+    if de_trop:
+        raise SystemExit(
+            "la découpe emporterait des fonctions de produit : " + ", ".join(de_trop)
+            + "\nDéplace-les hors du bloc « api », ou ajoute-les au faux serveur."
+        )
+
     if "fetch(" in allege:
         raise SystemExit("il reste un appel réseau dans app.js")
     return allege
@@ -103,6 +126,15 @@ def main() -> int:
         # un cours que la page ne contient pas.
         f"<title>{titre}</title>\n"
         '<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">\n'
+        # De quoi juger le mode application sans rien héberger : ajoutée à
+        # l'écran d'accueil d'un iPhone, la page s'ouvre en plein écran, sans
+        # barre d'adresse. iOS n'a besoin d'aucun manifeste pour ça — il lit ces
+        # balises. Android, lui, en exige un, donc il n'en tirera qu'un
+        # raccourci de navigateur : le vrai mode application demande un
+        # hébergement en HTTPS.
+        '<meta name="apple-mobile-web-app-capable" content="yes">\n'
+        '<meta name="apple-mobile-web-app-title" content="Repère">\n'
+        '<meta name="apple-mobile-web-app-status-bar-style" content="default">\n'
         f"{icone.group(0)}\n"
         f"<style>\n{polices}\n{styles}\n</style>\n\n{corps}\n\n"
         f"<script>\n{vierge}{donnees}\n\n{commun}\n\n{faux}\n\n{app}\n</script>\n"

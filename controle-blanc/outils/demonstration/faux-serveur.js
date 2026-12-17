@@ -98,7 +98,7 @@ async function api(chemin, options = {}) {
 
   if (chemin === '/api/config') {
     return { matieres: MATIERES, niveaux: NIVEAUX, mode_demonstration: true,
-             max_photos: 12, matiere_par_defaut: MATIERE_PAR_DEFAUT };
+             max_photos: 8, matiere_par_defaut: MATIERE_PAR_DEFAUT };
   }
 
   /* --- Le compte ----------------------------------------------------------
@@ -207,6 +207,42 @@ async function api(chemin, options = {}) {
 
   if (chemin === '/api/session/contexte' || chemin === '/api/evenement') return { etat: 'ok' };
 
+  // Le classeur : dans le produit il monte sur le serveur, ce qui fait qu'un
+  // élève retrouve ses affaires sur un autre appareil. Une démonstration n'a
+  // qu'un navigateur et pas de serveur : elle accepte les montées sans rien
+  // ranger, et ne descend jamais rien. Sans ces réponses, la synchronisation
+  // réessaierait en boucle.
+  if (chemin === '/api/classeur') {
+    return { seances: [], agenda: null, maintenant: new Date().toISOString() };
+  }
+  if (chemin === '/api/agenda') return { range: true };
+  if (chemin.startsWith('/api/classeur/')) return { range: true };
+
+  // Les rappels de contrôle. La démonstration n'a pas de clés d'envoi — donc
+  // « config.vapid_publique » est vide, donc le réglage ne s'affiche même pas.
+  // Ces réponses sont là pour le jour où on essaierait quand même : mieux vaut
+  // un « non » franc qu'un appel qui part dans le vide.
+  if (chemin === '/api/rappels/etat') return { possible: false, appareils: 0 };
+  if (chemin === '/api/rappels/activer') return { abonne: false };
+  if (chemin === '/api/rappels/arreter') return { abonne: false };
+
+  // Les plafonds du mois. Dans le produit ils sont comptés côté serveur, seul
+  // endroit où le compte est infalsifiable ; ici on les tient en mémoire, pour
+  // que le compteur sous chaque outil de la page perso montre autre chose qu'un
+  // blanc — et qu'il baisse vraiment quand on génère.
+  if (chemin === '/api/compte/quotas') {
+    return { mois: new Date().toISOString().slice(0, 7), quotas: etatDesQuotas() };
+  }
+
+  // Le vrai serveur décompte à chaque appel facturé (store.enregistrer_usage).
+  // La correction n'y est pas : elle fait partie du contrôle déjà compté.
+  // Une analyse consomme autant de pages qu'elle porte de photos.
+  if (ACTION_FACTUREE[chemin]) {
+    const pages = chemin === '/api/analyse' && options.body
+      ? options.body.getAll('photos').length : 1;
+    decompter(ACTION_FACTUREE[chemin], Math.max(1, pages));
+  }
+
   if (chemin.startsWith('/api/session/')) {
     // Pas de session partagée entre appareils dans la démonstration.
     throw new ErreurApi("Cette session n’existe plus. On en recommence une.", 'session');
@@ -223,7 +259,8 @@ async function api(chemin, options = {}) {
         remarque: 'Le bas de cette page est coupé, reprends-la en cadrant plus large.',
       };
     }
-    return { photos, matiere_detectee: MATIERE_DETECTEE, chapitres: CHAPITRES };
+    return { photos, matiere_detectee: MATIERE_DETECTEE,
+      a_verifier: A_VERIFIER, doutes: DOUTES, chapitres: CHAPITRES };
   }
 
   if (chemin === '/api/fiche/generale') return { ...FICHE_GENERALE, type: 'generale' };
@@ -259,7 +296,7 @@ async function api(chemin, options = {}) {
     return {
       controle_id: identifiant,
       titre: (cible || dejaPose ? 'Contrôle blanc n°2 — ' : 'Contrôle blanc — ') + CHAPITRES[0].titre,
-      consigne_generale: "Réponds dans l’ordre, en rédigeant. Tu ne peux pas revenir en arrière, comme le jour du contrôle.",
+      consigne_generale: "Réponds dans l’ordre, en rédigeant. Tu peux revenir sur une question pour la relire ou la corriger tant que tu n’as pas rendu.",
       matiere: MATIERE_DETECTEE,
       duree_minutes: questions.reduce((total, q) => total + q.duree_minutes, 0),
       // Comme sur le serveur, les réponses attendues ne partent pas avec les énoncés.
@@ -323,8 +360,38 @@ async function api(chemin, options = {}) {
   throw new ErreurApi("Ça n’a pas marché. Réessaie.", 'autre');
 }
 
-function envoyerJson(chemin, corps) {
-  return api(chemin, { method: 'POST', headers: {}, body: JSON.stringify(corps) });
+function envoyerJson(chemin, corps, methode = 'POST') {
+  return api(chemin, { method: methode, headers: {},
+                       body: corps === null || corps === undefined
+                         ? undefined : JSON.stringify(corps) });
 }
 
 function tracer() { /* les mesures partent au serveur dans le produit ; ici, nulle part. */ }
+
+/* Les plafonds mensuels, en mémoire.
+ *
+ * Les mêmes chiffres que app/config.py — s'ils divergent, la démonstration
+ * ment sur ce que l'abonnement donne. Ils repartent à chaque rechargement :
+ * une démonstration n'a pas de mois. */
+// L'analyse se compte en PAGES : mêmes chiffres que app/config.py.
+const PLAFONDS_MOIS = { analyse: 64, fiche_generale: 8, controle: 8, fiche_ciblee: 8 };
+const consommes = { analyse: 0, fiche_generale: 0, controle: 0, fiche_ciblee: 0 };
+
+const ACTION_FACTUREE = {
+  '/api/analyse': 'analyse',
+  '/api/fiche/generale': 'fiche_generale',
+  '/api/fiche/ciblee': 'fiche_ciblee',
+  '/api/controle': 'controle',
+};
+
+function decompter(action, quantite = 1) {
+  if (action in consommes) consommes[action] += quantite;
+}
+
+function etatDesQuotas() {
+  const etat = {};
+  Object.entries(PLAFONDS_MOIS).forEach(([action, plafond]) => {
+    etat[action] = { plafond, restant: Math.max(0, plafond - consommes[action]) };
+  });
+  return etat;
+}
